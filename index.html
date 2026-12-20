@@ -28,16 +28,18 @@
     .btn-sm { width: auto; padding: 5px 10px; font-size: 12px; margin: 0 2px; }
     .switch-link { text-align: center; margin-top: 14px; font-size: 13px; color: var(--primary); cursor: pointer; font-weight: 600; }
 
-    /* App Layout */
+    /* App Layout - Full Width */
     .app-container { display: flex; min-height: 100vh; }
-    .sidebar { width: 240px; background: var(--dark); color: white; padding: 20px 15px; display: flex; flex-direction: column; }
+    .sidebar { width: 240px; background: var(--dark); color: white; padding: 20px 15px; display: flex; flex-direction: column; flex-shrink: 0; }
     .brand { font-size: 18px; font-weight: bold; padding-bottom: 15px; border-bottom: 1px solid #334155; margin-bottom: 15px; }
     .brand small { display: block; font-size: 12px; color: #94a3b8; font-weight: normal; margin-top: 4px; }
     .nav-item { padding: 9px 14px; border-radius: 6px; cursor: pointer; margin-bottom: 4px; font-size: 13.5px; color: #cbd5e1; }
     .nav-item:hover, .nav-item.active { background: var(--primary); color: white; }
-    .main-content { flex: 1; display: flex; flex-direction: column; }
-    .topbar { background: var(--white); padding: 14px 25px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
-    .page-body { padding: 25px; max-width: 1180px; width: 100%; }
+    .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--white); padding: 12px 25px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .top-brand { display: flex; align-items: center; gap: 10px; }
+    .top-logo { height: 34px; width: 34px; object-fit: contain; border-radius: 6px; border: 1px solid #e2e8f0; display: none; background: white; }
+    .page-body { padding: 20px 25px; max-width: 100%; width: 100%; }
     .card { background: var(--white); padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 20px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
@@ -54,6 +56,14 @@
     .summary-box { background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 15px; }
     .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; }
     .summary-total { font-size: 18px; font-weight: bold; color: var(--primary); border-top: 1px solid #cbd5e1; padding-top: 8px; margin-top: 8px; }
+
+    /* POS 2-Column Layout & Quick Tap Panel */
+    .pos-layout { display: grid; grid-template-columns: 1fr 360px; gap: 20px; align-items: start; }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 520px; overflow-y: auto; margin-top: 10px; }
+    .quick-item { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; cursor: pointer; transition: 0.15s; text-align: left; }
+    .quick-item:hover { border-color: var(--primary); background: #eff6ff; transform: translateY(-1px); }
+    .quick-item strong { display: block; font-size: 13px; color: #1e293b; }
+    .quick-item small { color: #16a34a; font-weight: 600; font-size: 12px; }
 
     /* Print & Barcode Grid Styling */
     .barcode-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
@@ -145,8 +155,16 @@
   </div>
 
   <div class="main-content">
+    <!-- HEADER WITH LOGO + SHOP NAME -->
     <div class="topbar no-print">
-      <strong id="pageTitle">📊 Owner Dashboard</strong>
+      <div class="top-brand">
+        <img id="topShopLogo" class="top-logo" src="" alt="Logo">
+        <div>
+          <strong id="topShopName" style="font-size:16px; color:#1e293b;">My Shop</strong>
+          <span style="color:#94a3b8; margin:0 8px;">|</span>
+          <span id="pageTitle" style="font-size:14px; color:#475569; font-weight:600;">📊 Owner Dashboard</span>
+        </div>
+      </div>
       <div><span class="badge" id="topGstBadge">GST Enabled</span></div>
     </div>
 
@@ -167,11 +185,11 @@
         <div class="grid-2" style="margin-bottom:20px;">
           <div class="card">
             <h4 style="margin:0 0 10px;">📊 Date-wise Sale vs Purchase</h4>
-            <canvas id="barChart" height="180"></canvas>
+            <canvas id="barChart" height="140"></canvas>
           </div>
           <div class="card">
             <h4 style="margin:0 0 10px;">🍩 Business Overview</h4>
-            <canvas id="pieChart" height="180"></canvas>
+            <canvas id="pieChart" height="140"></canvas>
           </div>
         </div>
 
@@ -189,69 +207,81 @@
         </div>
       </div>
 
-      <!-- TAB 1: BILLING POS -->
+      <!-- TAB 1: BILLING POS (2-COLUMN WITH QUICK TAP ITEMS) -->
       <div id="billingTab" class="hidden">
         <div id="heldBillsBox" class="hold-bar hidden">
           <strong style="color:#b45309; font-size:13px;">⏸️ Hold kiye gaye Bills:</strong>
           <div id="heldBillsList" style="margin-top:6px;"></div>
         </div>
 
-        <div class="card">
-          <div class="grid-4">
-            <div class="form-group"><label>Bill Type</label>
-              <select id="billType" onchange="renderCart()"><option value="GST">Tax Invoice (GST)</option><option value="Non-GST">Estimate / Non-GST</option></select>
-            </div>
-            <div class="form-group"><label>Customer Name</label><input type="text" id="custName" placeholder="Walk-in Customer"></div>
-            <div class="form-group"><label>Customer Mobile</label><input type="text" id="custMobile" placeholder="10-digit for WhatsApp/Khata"></div>
-            <div class="form-group"><label>Payment Mode</label>
-              <select id="payMode"><option value="Cash">Cash</option><option value="UPI">UPI / Online</option><option value="Bank">Bank Transfer</option></select>
-            </div>
-          </div>
-          <hr style="border:0; border-top:1px solid #e2e8f0; margin:15px 0;">
-
-          <div class="grid-4" style="align-items:end; background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px;">
-            <div class="form-group" style="grid-column: span 2; margin:0;">
-              <label>🔍 Barcode Scan ya Item Name/ID likh kar Enter dabayein</label>
-              <input type="text" id="barcodeInput" placeholder="Scan Barcode or type Sugar / ITM-..." onkeydown="if(event.key==='Enter') scanAndAdd()">
-            </div>
-            <div class="form-group" style="margin:0;"><label>Manual Select</label><select id="prodSelect"></select></div>
-            <div class="form-group" style="margin:0; display:flex; gap:6px;">
-              <input type="number" id="prodQty" value="1" min="0.01" step="any" style="width:70px;" title="Qty">
-              <button class="btn" style="margin:0;" onclick="addToCart()">+ Add</button>
-            </div>
-          </div>
-
-          <table>
-            <thead><tr><th>Item</th><th>Rate (₹)</th><th>Qty / Unit</th><th>GST %</th><th>Total (₹)</th><th>Action</th></tr></thead>
-            <tbody id="cartBody"><tr><td colspan="6" style="text-align:center; color:#94a3b8;">Koi item add nahi hai</td></tr></tbody>
-          </table>
-
-          <div class="grid-2" style="margin-top:15px;">
-            <div>
-              <div class="grid-2">
-                <div class="form-group"><label>Discount (₹)</label><input type="number" id="billDiscount" value="0" oninput="renderCart()"></div>
-                <div class="form-group"><label>Paid Amount (₹)</label><input type="number" id="paidAmt" value="0" step="any" oninput="updateDue()"></div>
+        <div class="pos-layout">
+          <!-- LEFT: MAIN BILLING CARD -->
+          <div class="card" style="margin-bottom:0;">
+            <div class="grid-4">
+              <div class="form-group"><label>Bill Type</label>
+                <select id="billType" onchange="renderCart()"><option value="GST">Tax Invoice (GST)</option><option value="Non-GST">Estimate / Non-GST</option></select>
               </div>
-              <div id="dueStatus" style="font-weight:bold; font-size:14px; margin-top:6px;"></div>
+              <div class="form-group"><label>Customer Name</label><input type="text" id="custName" placeholder="Walk-in Customer"></div>
+              <div class="form-group"><label>Customer Mobile</label><input type="text" id="custMobile" placeholder="10-digit for WA/Khata"></div>
+              <div class="form-group"><label>Payment Mode</label>
+                <select id="payMode"><option value="Cash">Cash</option><option value="UPI">UPI / Online</option><option value="Bank">Bank Transfer</option></select>
+              </div>
             </div>
-            <div class="summary-box">
-              <div class="summary-row"><span>Taxable Amount:</span><span id="sumTaxable">₹0.00</span></div>
-              <div class="summary-row"><span>CGST:</span><span id="sumCgst">₹0.00</span></div>
-              <div class="summary-row"><span>SGST:</span><span id="sumSgst">₹0.00</span></div>
-              <div class="summary-row"><span>Discount:</span><span id="sumDisc">- ₹0.00</span></div>
-              <div class="summary-row summary-total"><span>Grand Total:</span><span id="sumTotal">₹0.00</span></div>
+            <hr style="border:0; border-top:1px solid #e2e8f0; margin:15px 0;">
+
+            <div class="grid-4" style="align-items:end; background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px;">
+              <div class="form-group" style="grid-column: span 2; margin:0;">
+                <label>🔍 Barcode Scan ya Item Name/ID likh kar Enter dabayein</label>
+                <input type="text" id="barcodeInput" placeholder="Scan Barcode or type Sugar / ITM-..." onkeydown="if(event.key==='Enter') scanAndAdd()">
+              </div>
+              <div class="form-group" style="margin:0;"><label>Manual Select</label><select id="prodSelect"></select></div>
+              <div class="form-group" style="margin:0; display:flex; gap:6px;">
+                <input type="number" id="prodQty" value="1" min="0.01" step="any" style="width:70px;" title="Qty">
+                <button class="btn" style="margin:0;" onclick="addToCart()">+ Add</button>
+              </div>
+            </div>
+
+            <table>
+              <thead><tr><th>Item</th><th>Rate (₹)</th><th>Qty / Unit</th><th>GST %</th><th>Total (₹)</th><th>Action</th></tr></thead>
+              <tbody id="cartBody"><tr><td colspan="6" style="text-align:center; color:#94a3b8;">Koi item add nahi hai</td></tr></tbody>
+            </table>
+
+            <div class="grid-2" style="margin-top:15px;">
+              <div>
+                <div class="grid-2">
+                  <div class="form-group"><label>Discount (₹)</label><input type="number" id="billDiscount" value="0" oninput="renderCart()"></div>
+                  <div class="form-group"><label>Paid Amount (₹)</label><input type="number" id="paidAmt" value="0" step="any" oninput="updateDue()"></div>
+                </div>
+                <div id="dueStatus" style="font-weight:bold; font-size:14px; margin-top:6px;"></div>
+              </div>
+              <div class="summary-box">
+                <div class="summary-row"><span>Taxable Amount:</span><span id="sumTaxable">₹0.00</span></div>
+                <div class="summary-row"><span>CGST:</span><span id="sumCgst">₹0.00</span></div>
+                <div class="summary-row"><span>SGST:</span><span id="sumSgst">₹0.00</span></div>
+                <div class="summary-row"><span>Discount:</span><span id="sumDisc">- ₹0.00</span></div>
+                <div class="summary-row summary-total"><span>Grand Total:</span><span id="sumTotal">₹0.00</span></div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:15px; align-items:center;">
+              <button class="btn btn-success" id="saveBillBtn" onclick="saveBill()">💾 Save Bill & Update Stock</button>
+              <button class="btn btn-warn" style="max-width:140px;" onclick="holdBill()">⏸️ Hold Bill</button>
+              <select id="printSize" style="max-width:150px; margin-top:6px;">
+                <option value="print-a4">A4 Full Paper</option>
+                <option value="print-a5">Half A4 (A5)</option>
+                <option value="print-thermal">Thermal (80mm)</option>
+              </select>
+              <button class="btn" style="background:#475569; max-width:140px;" onclick="printBillObj(lastSavedBill)">🖨️ Print Last</button>
             </div>
           </div>
 
-          <div style="display:flex; gap:10px; margin-top:15px; align-items:center;">
-            <button class="btn btn-success" id="saveBillBtn" onclick="saveBill()">💾 Save Bill & Update Stock</button>
-            <button class="btn btn-warn" style="max-width:150px;" onclick="holdBill()">⏸️ Hold Bill</button>
-            <select id="printSize" style="max-width:160px; margin-top:6px;">
-              <option value="print-a4">A4 Full Paper</option>
-              <option value="print-a5">Half A4 (A5)</option>
-              <option value="print-thermal">Thermal (80mm)</option>
-            </select>
-            <button class="btn" style="background:#475569; max-width:150px;" onclick="printBillObj(lastSavedBill)">🖨️ Print Last</button>
+          <!-- RIGHT: QUICK TAP PRODUCTS PANEL -->
+          <div class="card" style="position:sticky; top:15px; margin-bottom:0;">
+            <h4 style="margin:0 0 8px; color:#1e293b;">⚡ Quick Add Items</h4>
+            <input type="text" id="quickSearch" placeholder="🔍 Search item..." oninput="renderQuickItems()" style="padding:8px; font-size:13px;">
+            <div id="quickItemsGrid" class="quick-grid">
+              <div style="grid-column:span 2; text-align:center; color:#94a3b8; font-size:13px;">Loading items...</div>
+            </div>
           </div>
         </div>
       </div>
@@ -536,10 +566,10 @@
               <button class="btn btn-success" id="saveProfBtn" onclick="saveShopProfile()">💾 Save Profile Changes</button>
             </div>
             <div style="text-align:center; background:#f8fafc; padding:20px; border-radius:8px; border:1px solid #e2e8f0;">
-              <h4 style="margin-top:0;">Store Logo (Bill Print ke liye)</h4>
+              <h4 style="margin-top:0;">Store Logo (Header & Bill Print ke liye)</h4>
               <img id="logoPreview" src="" style="max-height:100px; max-width:200px; display:none; margin:10px auto; border:1px solid #cbd5e1; padding:4px; background:white;">
               <input type="file" id="logoFile" accept="image/*" onchange="uploadShopLogo(event)" style="margin-top:10px;">
-              <p style="font-size:12px; color:#64748b;">PNG ya JPG logo select karein — bill ke upar automatic print hoga.</p>
+              <p style="font-size:12px; color:#64748b;">PNG ya JPG logo select karein — header aur bill dono par dikhega.</p>
             </div>
           </div>
         </div>
@@ -615,9 +645,17 @@
     document.getElementById("authScreen").classList.add("hidden");
     document.getElementById("appScreen").classList.remove("hidden");
     document.getElementById("sideShopName").innerText = session.shopName;
+    document.getElementById("topShopName").innerText = session.shopName;
     document.getElementById("sideShopMeta").innerText = session.businessType + " • " + session.category;
     document.getElementById("topGstBadge").innerText = session.gstEnabled === "Yes" ? "GST: " + (session.gstin || "Active") : "Non-GST Shop";
     if (session.gstEnabled === "No") document.getElementById("billType").value = "Non-GST";
+
+    const savedLogo = localStorage.getItem("erpShopLogo");
+    if (savedLogo) {
+      const img = document.getElementById("topShopLogo");
+      img.src = savedLogo; img.style.display = "block";
+    }
+
     loadDashboard();
     loadProducts();
     renderHeldBills();
@@ -710,6 +748,7 @@
         </tr>`;
       });
       calcReturnAmt();
+      renderQuickItems();
     }
   }
 
@@ -787,17 +826,41 @@
     alert(data.message); loadProducts();
   }
 
-  // ==================== POS, BARCODE & HOLD ====================
+  // ==================== POS, BARCODE, QUICK TAP & HOLD ====================
+  function renderQuickItems() {
+    const q = (document.getElementById("quickSearch")?.value || "").trim().toLowerCase();
+    const grid = document.getElementById("quickItemsGrid");
+    if (!grid) return;
+    const filtered = productsList.filter(p => p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q));
+    if (!filtered.length) {
+      grid.innerHTML = "<div style='grid-column:span 2; text-align:center; color:#94a3b8; font-size:13px;'>Koi item nahi mila</div>";
+      return;
+    }
+    grid.innerHTML = filtered.map(p => `
+      <div class="quick-item" onclick="quickAdd('${p.id}')">
+        <strong>${p.name}</strong>
+        <small>₹${p.rate}/${p.unit}</small>
+        <div style="font-size:11px; color:${p.stock <= p.minStock ? '#dc2626' : '#64748b'};">Stock: ${p.stock}</div>
+      </div>
+    `).join("");
+  }
+
+  function quickAdd(id) {
+    const prod = productsList.find(p => p.id === id);
+    if (!prod) return;
+    const existing = cart.find(c => c.id === id);
+    if (existing) existing.qty += 1;
+    else cart.push({ id: prod.id, name: prod.name, rate: prod.rate, gst: Number(prod.gst), unit: prod.unit, qty: 1 });
+    renderCart();
+  }
+
   function scanAndAdd() {
     const q = document.getElementById("barcodeInput").value.trim().toLowerCase();
     if (!q) return;
     const prod = productsList.find(p => p.id.toLowerCase() === q || p.name.toLowerCase().includes(q));
     if (!prod) return alert("Item nahi mila: " + q);
-    const existing = cart.find(c => c.id === prod.id);
-    if (existing) existing.qty += 1;
-    else cart.push({ id: prod.id, name: prod.name, rate: prod.rate, gst: Number(prod.gst), unit: prod.unit, qty: 1 });
+    quickAdd(prod.id);
     document.getElementById("barcodeInput").value = "";
-    renderCart();
   }
 
   function addToCart() {
@@ -1321,7 +1384,9 @@
       localStorage.setItem("erpShopLogo", ev.target.result);
       document.getElementById("logoPreview").src = ev.target.result;
       document.getElementById("logoPreview").style.display = "block";
-      alert("Logo save ho gaya! Ab har bill par print hoga.");
+      document.getElementById("topShopLogo").src = ev.target.result;
+      document.getElementById("topShopLogo").style.display = "block";
+      alert("Logo save ho gaya! Ab header aur har bill par dikhega.");
     };
     reader.readAsDataURL(file);
   }
