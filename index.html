@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Shop Billing ERP</title>
+  <style>
+    :root { --primary: #1a73e8; --dark: #1e293b; --bg: #f1f5f9; --white: #ffffff; --danger: #dc2626; --success: #16a34a; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: #334155; }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-wrap { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+    .auth-card { background: var(--white); padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); width: 100%; max-width: 440px; }
+    .auth-card h2 { margin: 0 0 15px; color: var(--primary); text-align: center; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #475569; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; background: var(--primary); color: white; margin-top: 8px; }
+    .btn:hover { opacity: 0.92; }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-sm { width: auto; padding: 6px 12px; font-size: 13px; margin: 0; }
+    .switch-link { text-align: center; margin-top: 14px; font-size: 13px; color: var(--primary); cursor: pointer; font-weight: 600; }
+
+    /* App Layout */
+    .app-container { display: flex; min-height: 100vh; }
+    .sidebar { width: 240px; background: var(--dark); color: white; padding: 20px 15px; display: flex; flex-direction: column; }
+    .brand { font-size: 18px; font-weight: bold; padding-bottom: 15px; border-bottom: 1px solid #334155; margin-bottom: 15px; }
+    .brand small { display: block; font-size: 12px; color: #94a3b8; font-weight: normal; margin-top: 4px; }
+    .nav-item { padding: 11px 14px; border-radius: 6px; cursor: pointer; margin-bottom: 6px; font-size: 14px; color: #cbd5e1; }
+    .nav-item:hover, .nav-item.active { background: var(--primary); color: white; }
+    .main-content { flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); padding: 14px 25px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .page-body { padding: 25px; max-width: 1100px; width: 100%; }
+    .card { background: var(--white); padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border: 1px solid #e2e8f0; padding: 9px 10px; text-align: left; }
+    th { background: #f8fafc; font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; background: #e0f2fe; color: #0369a1; }
+    .summary-box { background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 15px; }
+    .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; }
+    .summary-total { font-size: 18px; font-weight: bold; color: var(--primary); border-top: 1px solid #cbd5e1; padding-top: 8px; margin-top: 8px; }
+
+    /* Print Styling */
+    @media print {
+      .sidebar, .topbar, .no-print { display: none !important; }
+      .main-content, .page-body, .card { padding: 0; margin: 0; box-shadow: none; border: none; }
+      #printArea { display: block !important; }
+    }
+    #printArea { display: none; padding: 20px; background: white; }
+  </style>
+</head>
+<body>
+
+<!-- ==================== AUTH SCREEN ==================== -->
+<div id="authScreen" class="auth-wrap">
+  <!-- LOGIN -->
+  <div id="loginBox" class="auth-card">
+    <h2>Shop ERP Login</h2>
+    <div class="form-group">
+      <label>Mobile Number</label>
+      <input type="text" id="loginMobile" placeholder="10-digit mobile number">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Password">
+    </div>
+    <button class="btn" id="loginBtn" onclick="loginShop()">Login</button>
+    <div class="switch-link" onclick="toggleAuth('register')">Naya Shop hai? Free Register Karein</div>
+  </div>
+
+  <!-- REGISTER -->
+  <div id="registerBox" class="auth-card hidden">
+    <h2>New Shop Registration</h2>
+    <div class="form-group">
+      <label>Shop / Business Name</label>
+      <input type="text" id="regName" placeholder="e.g. Maa Durga Traders">
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <input type="text" id="regMobile" placeholder="Mobile">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="regPass" placeholder="Create Password">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Business Type</label>
+        <select id="regType">
+          <option value="Retailer">Retailer</option>
+          <option value="Distributor">Distributor</option>
+          <option value="Manufacturer">Manufacturer</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="regCat">
+          <option value="Grocery">Grocery</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Electrical">Electrical</option>
+          <option value="Cloth Store">Cloth Store</option>
+          <option value="Hardware">Hardware</option>
+          <option value="Cement">Cement</option>
+          <option value="Paint">Paint</option>
+          <option value="Book Store">Book Store</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>GST Billing?</label>
+        <select id="regGst" onchange="document.getElementById('gstinWrap').classList.toggle('hidden', this.value === 'No')">
+          <option value="Yes">Yes (GST)</option>
+          <option value="No">No (Non-GST)</option>
+        </select>
+      </div>
+      <div class="form-group" id="gstinWrap">
+        <label>GSTIN Number</label>
+        <input type="text" id="regGstin" placeholder="Optional">
+      </div>
+    </div>
+    <button class="btn btn-success" id="regBtn" onclick="registerShop()">Register & Create Database</button>
+    <div class="switch-link" onclick="toggleAuth('login')">Pehle se account hai? Login Karein</div>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="appScreen" class="app-container hidden">
+  <div class="sidebar no-print">
+    <div class="brand">
+      <span id="sideShopName">My Shop</span>
+      <small id="sideShopMeta">Retailer • Grocery</small>
+    </div>
+    <div class="nav-item active" onclick="showTab('billingTab', this)">🧾 New Bill (POS)</div>
+    <div class="nav-item" onclick="showTab('productsTab', this)">📦 Products & Stock</div>
+    <div style="margin-top:auto;">
+      <button class="btn btn-danger" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar no-print">
+      <strong id="pageTitle">New Bill (POS)</strong>
+      <div>
+        <span class="badge" id="topGstBadge">GST Enabled</span>
+      </div>
+    </div>
+
+    <div class="page-body no-print">
+      <!-- TAB 1: BILLING -->
+      <div id="billingTab">
+        <div class="card">
+          <div class="grid-4">
+            <div class="form-group">
+              <label>Bill Type</label>
+              <select id="billType" onchange="renderCart()">
+                <option value="GST">Tax Invoice (GST)</option>
+                <option value="Non-GST">Estimate / Non-GST</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Customer Name</label>
+              <input type="text" id="custName" placeholder="Walk-in Customer">
+            </div>
+            <div class="form-group">
+              <label>Customer Mobile</label>
+              <input type="text" id="custMobile" placeholder="Mobile (for Khata)">
+            </div>
+            <div class="form-group">
+              <label>Payment Mode</label>
+              <select id="payMode">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI / Online</option>
+                <option value="Bank">Bank Transfer</option>
+              </select>
+            </div>
+          </div>
+
+          <hr style="border:0; border-top:1px solid #e2e8f0; margin:15px 0;">
+
+          <div class="grid-4" style="align-items:end;">
+            <div class="form-group" style="grid-column: span 2;">
+              <label>Select Product</label>
+              <select id="prodSelect"></select>
+            </div>
+            <div class="form-group">
+              <label>Qty</label>
+              <input type="number" id="prodQty" value="1" min="1">
+            </div>
+            <div class="form-group">
+              <button class="btn" onclick="addToCart()">+ Add Item</button>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Rate (₹)</th>
+                <th>Qty</th>
+                <th>GST %</th>
+                <th>Total (₹)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="cartBody">
+              <tr><td colspan="6" style="text-align:center; color:#94a3b8;">Koi item add nahi hai</td></tr>
+            </tbody>
+          </table>
+
+          <div class="grid-2" style="margin-top:15px;">
+            <div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Discount (₹)</label>
+                  <input type="number" id="billDiscount" value="0" oninput="renderCart()">
+                </div>
+                <div class="form-group">
+                  <label>Paid Amount (₹)</label>
+                  <input type="number" id="paidAmt" value="0" oninput="updateDue()">
+                </div>
+              </div>
+              <div id="dueStatus" style="font-weight:bold; font-size:14px; margin-top:6px;"></div>
+            </div>
+
+            <div class="summary-box">
+              <div class="summary-row"><span>Taxable Amount:</span><span id="sumTaxable">₹0.00</span></div>
+              <div class="summary-row"><span>CGST:</span><span id="sumCgst">₹0.00</span></div>
+              <div class="summary-row"><span>SGST:</span><span id="sumSgst">₹0.00</span></div>
+              <div class="summary-row"><span>Discount:</span><span id="sumDisc">- ₹0.00</span></div>
+              <div class="summary-row summary-total"><span>Grand Total:</span><span id="sumTotal">₹0.00</span></div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:15px;">
+            <button class="btn btn-success" id="saveBillBtn" onclick="saveBill()">💾 Save Bill & Update Stock</button>
+            <button class="btn" style="background:#475569;" onclick="printLastBill()">🖨️ Print Invoice</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: PRODUCTS & STOCK -->
+      <div id="productsTab" class="hidden">
+        <div class="card">
+          <h3 style="margin-top:0;">Add New Product</h3>
+          <div class="grid-4">
+            <div class="form-group"><label>Item Name</label><input type="text" id="pName" placeholder="Product name"></div>
+            <div class="form-group"><label>HSN Code</label><input type="text" id="pHsn" placeholder="Optional"></div>
+            <div class="form-group"><label>GST %</label>
+              <select id="pGst"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select>
+            </div>
+            <div class="form-group"><label>Purchase Rate (₹)</label><input type="number" id="pPurRate" value="0"></div>
+            <div class="form-group"><label>Sale Rate (₹)</label><input type="number" id="pSaleRate" placeholder="0"></div>
+            <div class="form-group"><label>Opening Stock</label><input type="number" id="pStock" value="10"></div>
+            <div class="form-group"><label>Min Stock Alert</label><input type="number" id="pMinStock" value="5"></div>
+            <div class="form-group" style="display:flex; align-items:end;"><button class="btn btn-success" id="addProdBtn" onclick="addProduct()">+ Save Product</button></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">Stock List</h3>
+            <button class="btn btn-sm" onclick="loadProducts()">🔄 Refresh</button>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Item Name</th><th>HSN</th><th>GST %</th><th>Sale Rate</th><th>Current Stock</th></tr></thead>
+            <tbody id="prodListBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRINT AREA -->
+    <div id="printArea"></div>
+  </div>
+</div>
+
+<script>
+  // Aapka latest Google Apps Script Web App URL
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyYOMRHTrBp8ClaThbKnel8U5gy7cR9dPfyrlIyvbsAa9-dnA7P8G9m9qrW7fZL_Y26Qw/exec";
+
+  let session = JSON.parse(localStorage.getItem("erpSession")) || null;
+  let productsList = [];
+  let cart = [];
+  let lastSavedBill = null;
+
+  if (session) initApp();
+
+  function toggleAuth(mode) {
+    document.getElementById("loginBox").classList.toggle("hidden", mode === "register");
+    document.getElementById("registerBox").classList.toggle("hidden", mode === "login");
+  }
+
+  async function apiCall(payload) {
+    const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+    return await res.json();
+  }
+
+  async function registerShop() {
+    const shopName = document.getElementById("regName").value.trim();
+    const mobile = document.getElementById("regMobile").value.trim();
+    const password = document.getElementById("regPass").value.trim();
+    const businessType = document.getElementById("regType").value;
+    const category = document.getElementById("regCat").value;
+    const gstEnabled = document.getElementById("regGst").value;
+    const gstin = document.getElementById("regGstin").value.trim();
+
+    if (!shopName || !mobile || !password) return alert("Shop Name, Mobile aur Password zaroori hai!");
+    const btn = document.getElementById("regBtn");
+    btn.disabled = true; btn.innerText = "Creating Database... (5-10 sec)";
+
+    try {
+      const data = await apiCall({ action: "register", shopName, mobile, password, businessType, category, gstEnabled, gstin });
+      alert(data.message);
+      if (data.status === "success") toggleAuth("login");
+    } catch (e) { alert("Error: " + e.message); }
+    btn.disabled = false; btn.innerText = "Register & Create Database";
+  }
+
+  async function loginShop() {
+    const mobile = document.getElementById("loginMobile").value.trim();
+    const password = document.getElementById("loginPass").value.trim();
+    if (!mobile || !password) return alert("Mobile aur Password bharein!");
+
+    const btn = document.getElementById("loginBtn");
+    btn.disabled = true; btn.innerText = "Logging in...";
+    try {
+      const data = await apiCall({ action: "login", mobile, password });
+      if (data.status === "success") {
+        session = data;
+        localStorage.setItem("erpSession", JSON.stringify(data));
+        initApp();
+      } else { alert(data.message); }
+    } catch (e) { alert("Connection Error: " + e.message); }
+    btn.disabled = false; btn.innerText = "Login";
+  }
+
+  function initApp() {
+    document.getElementById("authScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.remove("hidden");
+    document.getElementById("sideShopName").innerText = session.shopName;
+    document.getElementById("sideShopMeta").innerText = session.businessType + " • " + session.category;
+    document.getElementById("topGstBadge").innerText = session.gstEnabled === "Yes" ? "GST: " + (session.gstin || "Active") : "Non-GST Shop";
+    if (session.gstEnabled === "No") document.getElementById("billType").value = "Non-GST";
+    loadProducts();
+  }
+
+  function showTab(tabId, el) {
+    ["billingTab", "productsTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
+    document.getElementById(tabId).classList.remove("hidden");
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    el.classList.add("active");
+    document.getElementById("pageTitle").innerText = el.innerText;
+  }
+
+  async function loadProducts() {
+    const data = await apiCall({ action: "getProducts", sheetId: session.sheetId });
+    if (data.status === "success") {
+      productsList = data.products;
+      const sel = document.getElementById("prodSelect");
+      const tbody = document.getElementById("prodListBody");
+      sel.innerHTML = productsList.length ? "" : "<option value=''>Pehle Products tab me item add karein</option>";
+      tbody.innerHTML = productsList.length ? "" : "<tr><td colspan='6' style='text-align:center;'>Koi product nahi hai</td></tr>";
+
+      productsList.forEach(p => {
+        sel.innerHTML += `<option value="${p.id}">${p.name} (₹${p.rate} | Stock: ${p.stock})</option>`;
+        tbody.innerHTML += `<tr><td>${p.id}</td><td>${p.name}</td><td>${p.hsn}</td><td>${p.gst}%</td><td>₹${p.rate}</td><td><strong>${p.stock}</strong></td></tr>`;
+      });
+    }
+  }
+
+  async function addProduct() {
+    const itemName = document.getElementById("pName").value.trim();
+    const saleRate = Number(document.getElementById("pSaleRate").value);
+    if (!itemName || !saleRate) return alert("Item Name aur Sale Rate bharein!");
+
+    const btn = document.getElementById("addProdBtn");
+    btn.disabled = true; btn.innerText = "Saving...";
+    const data = await apiCall({
+      action: "addProduct", sheetId: session.sheetId, itemName,
+      hsn: document.getElementById("pHsn").value,
+      gstPercent: Number(document.getElementById("pGst").value),
+      purchaseRate: Number(document.getElementById("pPurRate").value),
+      saleRate, stock: Number(document.getElementById("pStock").value),
+      minStock: Number(document.getElementById("pMinStock").value)
+    });
+    alert(data.message);
+    btn.disabled = false; btn.innerText = "+ Save Product";
+    document.getElementById("pName").value = ""; document.getElementById("pSaleRate").value = "";
+    loadProducts();
+  }
+
+  function addToCart() {
+    const id = document.getElementById("prodSelect").value;
+    const qty = Number(document.getElementById("prodQty").value);
+    const prod = productsList.find(p => p.id === id);
+    if (!prod || qty <= 0) return;
+
+    const existing = cart.find(c => c.id === id);
+    if (existing) existing.qty += qty;
+    else cart.push({ id: prod.id, name: prod.name, rate: Number(prod.rate), gst: Number(prod.gst), qty });
+    renderCart();
+  }
+
+  function removeCart(idx) { cart.splice(idx, 1); renderCart(); }
+
+  function renderCart() {
+    const isGst = document.getElementById("billType").value === "GST";
+    const tbody = document.getElementById("cartBody");
+    if (!cart.length) {
+      tbody.innerHTML = "<tr><td colspan='6' style='text-align:center; color:#94a3b8;'>Koi item add nahi hai</td></tr>";
+      updateTotals(0, 0, 0);
+      return;
+    }
+    let taxable = 0, totalTax = 0;
+    tbody.innerHTML = "";
+    cart.forEach((item, i) => {
+      const base = item.rate * item.qty;
+      const tax = isGst ? (base * item.gst / 100) : 0;
+      taxable += base; totalTax += tax;
+      tbody.innerHTML += `<tr>
+        <td>${item.name}</td><td>₹${item.rate}</td><td>${item.qty}</td>
+        <td>${isGst ? item.gst + '%' : '0%'}</td><td>₹${(base + tax).toFixed(2)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="removeCart(${i})">X</button></td>
+      </tr>`;
+    });
+    updateTotals(taxable, totalTax / 2, totalTax / 2);
+  }
+
+  let currentGrandTotal = 0, currentTaxable = 0, currentCgst = 0, currentSgst = 0;
+  function updateTotals(taxable, cgst, sgst) {
+    const disc = Number(document.getElementById("billDiscount").value) || 0;
+    currentTaxable = taxable; currentCgst = cgst; currentSgst = sgst;
+    currentGrandTotal = Math.max(0, taxable + cgst + sgst - disc);
+
+    document.getElementById("sumTaxable").innerText = "₹" + taxable.toFixed(2);
+    document.getElementById("sumCgst").innerText = "₹" + cgst.toFixed(2);
+    document.getElementById("sumSgst").innerText = "₹" + sgst.toFixed(2);
+    document.getElementById("sumDisc").innerText = "- ₹" + disc.toFixed(2);
+    document.getElementById("sumTotal").innerText = "₹" + currentGrandTotal.toFixed(2);
+    document.getElementById("paidAmt").value = currentGrandTotal.toFixed(0);
+    updateDue();
+  }
+
+  function updateDue() {
+    const paid = Number(document.getElementById("paidAmt").value) || 0;
+    const diff = currentGrandTotal - paid;
+    const el = document.getElementById("dueStatus");
+    if (diff > 0) el.innerHTML = `<span style="color:#dc2626;">Udhaar (Due): ₹${diff.toFixed(2)}</span>`;
+    else if (diff < 0) el.innerHTML = `<span style="color:#16a34a;">Advance Jama: ₹${Math.abs(diff).toFixed(2)}</span>`;
+    else el.innerHTML = `<span style="color:#16a34a;">Full Paid ✔</span>`;
+  }
+
+  async function saveBill() {
+    if (!cart.length) return alert("Bill me kam se kam 1 item add karein!");
+    const btn = document.getElementById("saveBillBtn");
+    btn.disabled = true; btn.innerText = "Saving Bill...";
+
+    const payload = {
+      action: "saveBill", sheetId: session.sheetId,
+      billType: document.getElementById("billType").value,
+      partyName: document.getElementById("custName").value.trim() || "Walk-in Customer",
+      partyMobile: document.getElementById("custMobile").value.trim(),
+      paymentMode: document.getElementById("payMode").value,
+      items: cart, taxableAmt: currentTaxable, cgst: currentCgst, sgst: currentSgst,
+      discount: Number(document.getElementById("billDiscount").value) || 0,
+      grandTotal: currentGrandTotal, paidAmt: Number(document.getElementById("paidAmt").value) || 0
+    };
+
+    const data = await apiCall(payload);
+    alert(data.message);
+    if (data.status === "success") {
+      lastSavedBill = { ...payload, billNo: data.billNo, date: new Date().toLocaleDateString() };
+      cart = []; renderCart(); loadProducts();
+    }
+    btn.disabled = false; btn.innerText = "💾 Save Bill & Update Stock";
+  }
+
+  function printLastBill() {
+    if (!lastSavedBill) return alert("Pehle koi bill save karein!");
+    const b = lastSavedBill;
+    let rows = b.items.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>₹${i.rate}</td><td>₹${(i.qty * i.rate).toFixed(2)}</td></tr>`).join("");
+    document.getElementById("printArea").innerHTML = `
+      <h2 style="text-align:center; margin:0;">${session.shopName}</h2>
+      <p style="text-align:center; margin:4px 0;">${b.billType === 'GST' ? 'TAX INVOICE | GSTIN: ' + session.gstin : 'ESTIMATE / BILL'}</p>
+      <hr>
+      <p><strong>Bill No:</strong> ${b.billNo} | <strong>Date:</strong> ${b.date}<br>
+      <strong>Customer:</strong> ${b.partyName} (${b.partyMobile || 'N/A'})</p>
+      <table style="width:100%; border-collapse:collapse;">
+        <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <h3 style="text-align:right;">Grand Total: ₹${b.grandTotal.toFixed(2)}</h3>
+      <p style="text-align:right;">Paid: ₹${b.paidAmt} | Mode: ${b.paymentMode}</p>
+    `;
+    window.print();
+  }
+
+  function logout() { localStorage.removeItem("erpSession"); location.reload(); }
+</script>
+</body>
+</html>
