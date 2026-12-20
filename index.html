@@ -26,7 +26,7 @@
     .btn-warn { background: var(--warn); }
     .btn-wa { background: #25D366; color: white; }
     .btn-sm { width: auto; padding: 5px 10px; font-size: 12px; margin: 0 2px; }
-    .switch-link { text-align: center; margin-top: 14px; font-size: 13px; color: var(--primary); cursor: pointer; font-weight: 600; }
+    .switch-link { text-align: center; margin-top: 12px; font-size: 13px; color: var(--primary); cursor: pointer; font-weight: 600; }
 
     /* App Layout - Full Width */
     .app-container { display: flex; min-height: 100vh; }
@@ -56,6 +56,23 @@
     .summary-box { background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 15px; }
     .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; }
     .summary-total { font-size: 18px; font-weight: bold; color: var(--primary); border-top: 1px solid #cbd5e1; padding-top: 8px; margin-top: 8px; }
+
+    /* RED BLINKING LOW STOCK ALERT */
+    @keyframes blinkRed {
+      0%, 100% { background-color: #fef2f2; border-color: #dc2626; box-shadow: 0 0 12px rgba(220,38,38,0.35); }
+      50% { background-color: #fee2e2; border-color: #ef4444; box-shadow: 0 0 2px rgba(220,38,38,0.1); }
+    }
+    .low-stock-blink {
+      border: 2px solid #dc2626;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      animation: blinkRed 1.2s infinite;
+    }
+    .low-pill {
+      display: inline-block; background: #dc2626; color: white; padding: 4px 10px;
+      border-radius: 20px; font-size: 12px; font-weight: 600; margin: 4px 6px 0 0;
+    }
 
     /* POS 2-Column Layout & Quick Tap Panel */
     .pos-layout { display: grid; grid-template-columns: 1fr 360px; gap: 20px; align-items: start; }
@@ -89,14 +106,27 @@
 
 <!-- ==================== AUTH SCREEN ==================== -->
 <div id="authScreen" class="auth-wrap">
+  <!-- LOGIN -->
   <div id="loginBox" class="auth-card">
     <h2>Shop ERP Login</h2>
     <div class="form-group"><label>Mobile Number</label><input type="text" id="loginMobile" placeholder="10-digit mobile number"></div>
     <div class="form-group"><label>Password</label><input type="password" id="loginPass" placeholder="Password"></div>
     <button class="btn" id="loginBtn" onclick="loginShop()">Login</button>
+    <div class="switch-link" style="color:#dc2626;" onclick="toggleAuth('forgot')">Password bhool gaye? Reset Karein</div>
     <div class="switch-link" onclick="toggleAuth('register')">Naya Shop hai? Free Register Karein</div>
   </div>
 
+  <!-- FORGOT / RESET PASSWORD -->
+  <div id="forgotBox" class="auth-card hidden">
+    <h2 style="color:#dc2626;">Reset Password</h2>
+    <div class="form-group"><label>Registered Mobile Number</label><input type="text" id="fpMobile" placeholder="10-digit mobile number"></div>
+    <div class="form-group"><label>Exact Shop Name (Verification)</label><input type="text" id="fpShopName" placeholder="e.g. SWATI GENERAL STORE"></div>
+    <div class="form-group"><label>New Password</label><input type="password" id="fpNewPass" placeholder="Naya Password likhein"></div>
+    <button class="btn btn-danger" id="fpBtn" onclick="resetPassword()">✔ Reset Password</button>
+    <div class="switch-link" onclick="toggleAuth('login')">Wapas Login par jayein</div>
+  </div>
+
+  <!-- REGISTER -->
   <div id="registerBox" class="auth-card hidden">
     <h2>New Shop Registration</h2>
     <div class="form-group"><label>Shop / Business Name</label><input type="text" id="regName" placeholder="e.g. Maa Durga Traders"></div>
@@ -169,8 +199,17 @@
     </div>
 
     <div class="page-body no-print">
-      <!-- TAB 0: OWNER DASHBOARD (QUICK ACTIONS UPAR, COMPACT GRAPHS NEECHE) -->
+      <!-- TAB 0: OWNER DASHBOARD -->
       <div id="dashTab">
+        <!-- RED BLINKING LOW STOCK ALERT BOX -->
+        <div id="dashLowStockAlert" class="low-stock-blink hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="color:#b91c1c; font-size:15px;">🚨 LOW STOCK ALERT! Yeh items khatam hone wale hain:</strong>
+            <button class="btn btn-danger btn-sm" onclick="document.querySelectorAll('.nav-item')[9].click()">View & Print Order List →</button>
+          </div>
+          <div id="dashLowStockList" style="margin-top:8px;"></div>
+        </div>
+
         <div class="grid-3" style="margin-bottom:15px;">
           <div class="stat-card"><small>Total Goods Value (Stock)</small><h3 id="dGoodsVal" style="color:#0284c7;">₹0.00</h3></div>
           <div class="stat-card"><small>Aaj ki Sale / Total Sale</small><h3 id="dTodaySale" style="color:#16a34a;">₹0.00</h3><small id="dTotalSale">Total: ₹0.00</small></div>
@@ -213,7 +252,7 @@
         </div>
       </div>
 
-      <!-- TAB 1: BILLING POS (2-COLUMN WITH QUICK TAP ITEMS) -->
+      <!-- TAB 1: BILLING POS -->
       <div id="billingTab" class="hidden">
         <div id="heldBillsBox" class="hold-bar hidden">
           <strong style="color:#b45309; font-size:13px;">⏸️ Hold kiye gaye Bills:</strong>
@@ -221,7 +260,6 @@
         </div>
 
         <div class="pos-layout">
-          <!-- LEFT: MAIN BILLING CARD -->
           <div class="card" style="margin-bottom:0;">
             <div class="grid-4">
               <div class="form-group"><label>Bill Type</label>
@@ -281,7 +319,6 @@
             </div>
           </div>
 
-          <!-- RIGHT: QUICK TAP PRODUCTS PANEL -->
           <div class="card" style="position:sticky; top:15px; margin-bottom:0;">
             <h4 style="margin:0 0 8px; color:#1e293b;">⚡ Quick Add Items</h4>
             <input type="text" id="quickSearch" placeholder="🔍 Search item..." oninput="renderQuickItems()" style="padding:8px; font-size:13px;">
@@ -483,7 +520,7 @@
         </div>
       </div>
 
-      <!-- TAB 9: STOCK REPORT & REQUIRED STOCK -->
+      <!-- TAB 9: STOCK REPORT & REQUIRED STOCK (WITH PRINT OPTIONS) -->
       <div id="stockReportTab" class="hidden">
         <div class="grid-3" style="margin-bottom:15px;">
           <div class="stat-card"><small>Total Stock Value (Purchase Cost)</small><h3 id="stPurVal" style="color:#1a73e8;">₹0.00</h3></div>
@@ -491,9 +528,13 @@
           <div class="stat-card"><small>Low Stock / Required Items</small><h3 id="stLowCount" style="color:#dc2626;">0 Items</h3></div>
         </div>
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <h3 style="margin:0; color:#dc2626;">⚠️ Required Stock (Low Stock Alert)</h3>
-            <button class="btn btn-wa btn-sm" onclick="shareReorderWhatsApp()">💬 WhatsApp Order List</button>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-danger btn-sm" onclick="printStockList('low')">🖨️ Print Low Stock</button>
+              <button class="btn btn-sm" style="background:#1e293b;" onclick="printStockList('full')">🖨️ Print Full Stock</button>
+              <button class="btn btn-wa btn-sm" onclick="shareReorderWhatsApp()">💬 WhatsApp Order</button>
+            </div>
           </div>
           <table>
             <thead><tr><th>Item Name</th><th>Current Stock</th><th>Min Alert Level</th><th>Status</th><th>Suggested Order</th></tr></thead>
@@ -598,8 +639,9 @@
   if (session) initApp();
 
   function toggleAuth(mode) {
-    document.getElementById("loginBox").classList.toggle("hidden", mode === "register");
-    document.getElementById("registerBox").classList.toggle("hidden", mode === "login");
+    document.getElementById("loginBox").classList.toggle("hidden", mode !== "login");
+    document.getElementById("registerBox").classList.toggle("hidden", mode !== "register");
+    document.getElementById("forgotBox").classList.toggle("hidden", mode !== "forgot");
   }
 
   async function apiCall(payload) {
@@ -645,6 +687,21 @@
       } else { alert(data.message); }
     } catch (e) { alert("Connection Error: " + e.message); }
     btn.disabled = false; btn.innerText = "Login";
+  }
+
+  async function resetPassword() {
+    const mobile = document.getElementById("fpMobile").value.trim();
+    const shopName = document.getElementById("fpShopName").value.trim();
+    const newPassword = document.getElementById("fpNewPass").value.trim();
+    if (!mobile || !shopName || !newPassword) return alert("Teeno fields bharna zaroori hai!");
+    const btn = document.getElementById("fpBtn");
+    btn.disabled = true; btn.innerText = "Resetting...";
+    try {
+      const data = await apiCall({ action: "resetPassword", mobile, shopName, newPassword });
+      alert(data.message);
+      if (data.status === "success") toggleAuth("login");
+    } catch (e) { alert("Error: " + e.message); }
+    btn.disabled = false; btn.innerText = "✔ Reset Password";
   }
 
   function initApp() {
@@ -712,10 +769,7 @@
             { label: "Purchase (₹)", data: a.dateWise.map(x => x.purchase), backgroundColor: "#d97706" }
           ]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false
-        }
+        options: { responsive: true, maintainAspectRatio: false }
       });
 
       if (pieChartInst) pieChartInst.destroy();
@@ -728,15 +782,21 @@
             backgroundColor: ["#0284c7", "#1a73e8", "#16a34a", "#dc2626"]
           }]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: "right" }
-          }
-        }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right" } } }
       });
     }
+  }
+
+  function renderDashLowStock() {
+    const low = productsList.filter(p => p.stock <= p.minStock);
+    const box = document.getElementById("dashLowStockAlert");
+    const list = document.getElementById("dashLowStockList");
+    if (!low.length) {
+      box.classList.add("hidden");
+      return;
+    }
+    box.classList.remove("hidden");
+    list.innerHTML = low.map(p => `<span class="low-pill">${p.name}: ${p.stock} ${p.unit} bacha hai</span>`).join("");
   }
 
   // ==================== PRODUCTS & A4 MULTI-BARCODE ====================
@@ -756,7 +816,7 @@
         tbody.innerHTML += `<tr>
           <td>${p.id}</td><td><strong>${p.name}</strong></td><td>${p.gst}%</td>
           <td>₹${p.purRate} / <strong>₹${p.rate}</strong></td>
-          <td><strong>${p.stock} ${p.unit}</strong></td>
+          <td style="color:${p.stock <= p.minStock ? '#dc2626' : '#0f172a'};"><strong>${p.stock} ${p.unit}</strong></td>
           <td>
             <button class="btn btn-sm" style="background:#0f172a;" title="Print A4 Barcode Sheet" onclick="printBarcodeSticker('${p.id}', '${safeName}', ${p.rate})">🏷️</button>
             <button class="btn btn-warn btn-sm" onclick="startEditProduct('${p.id}')">Edit</button>
@@ -766,6 +826,7 @@
       });
       calcReturnAmt();
       renderQuickItems();
+      renderDashLowStock();
     }
   }
 
@@ -1278,7 +1339,7 @@
     a.click();
   }
 
-  // ==================== STOCK VALUATION & REQUIRED STOCK ====================
+  // ==================== STOCK VALUATION, REQUIRED STOCK & PRINT ====================
   function renderStockReport() {
     let purVal = 0, saleVal = 0; lowStockItems = [];
     productsList.forEach(p => {
@@ -1295,6 +1356,49 @@
       const orderQty = Math.max(10, (p.minStock * 2) - p.stock);
       tbody.innerHTML += `<tr style="background:#fef2f2;"><td><strong>${p.name}</strong></td><td style="color:#dc2626; font-weight:bold;">${p.stock} ${p.unit}</td><td>${p.minStock} ${p.unit}</td><td><span style="color:#dc2626; font-weight:600;">${p.stock <= 0 ? 'OUT OF STOCK' : 'LOW STOCK'}</span></td><td><strong>${orderQty} ${p.unit}</strong></td></tr>`;
     });
+  }
+
+  function printStockList(mode) {
+    const list = mode === "low" ? productsList.filter(p => p.stock <= p.minStock) : productsList;
+    if (!list.length) return alert(mode === "low" ? "Abhi koi low stock item nahi hai!" : "Stock me koi product nahi hai!");
+
+    const title = mode === "low" ? "LOW STOCK / REQUIRED ORDER LIST" : "FULL STOCK INVENTORY REPORT";
+    let totalPur = 0, totalSale = 0;
+    const rows = list.map((p, i) => {
+      const pVal = p.stock * p.purRate;
+      const sVal = p.stock * p.rate;
+      totalPur += pVal; totalSale += sVal;
+      const orderQty = Math.max(10, (p.minStock * 2) - p.stock);
+      return `<tr>
+        <td>${i + 1}</td>
+        <td><strong>${p.name}</strong><br><small>${p.id}</small></td>
+        <td>₹${p.purRate} / ₹${p.rate}</td>
+        <td style="color:${p.stock <= p.minStock ? '#dc2626' : '#000'}; font-weight:bold;">${p.stock} ${p.unit}</td>
+        <td>${mode === 'low' ? orderQty + ' ' + p.unit : '₹' + pVal.toFixed(2)}</td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("printArea").innerHTML = `
+      <div class="inv-box">
+        <h2 style="text-align:center; margin:0; color:#1e293b;">${session.shopName}</h2>
+        <p style="text-align:center; margin:4px 0 12px; font-weight:bold; color:#1a73e8;">${title} | Date: ${new Date().toLocaleDateString("en-IN")}</p>
+        <table style="width:100%; border-collapse:collapse;">
+          <thead>
+            <tr style="background:#e2e8f0;">
+              <th>#</th><th>Item Name</th><th>Pur / Sale Rate</th><th>Current Stock</th>
+              <th>${mode === 'low' ? 'Suggested Order' : 'Stock Value (Cost)'}</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="margin-top:15px; text-align:right; font-size:14px;">
+          <strong>Total Items:</strong> ${list.length} &nbsp;|&nbsp;
+          <strong>Total Cost Value:</strong> ₹${totalPur.toFixed(2)} &nbsp;|&nbsp;
+          <strong>Total Sale Value:</strong> ₹${totalSale.toFixed(2)}
+        </div>
+      </div>`;
+    document.body.className = "print-a4";
+    window.print();
   }
 
   function shareReorderWhatsApp() {
