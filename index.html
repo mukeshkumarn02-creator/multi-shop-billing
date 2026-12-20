@@ -169,7 +169,7 @@
     </div>
 
     <div class="page-body no-print">
-      <!-- TAB 0: OWNER DASHBOARD + GRAPHS -->
+      <!-- TAB 0: OWNER DASHBOARD (QUICK ACTIONS UPAR, COMPACT GRAPHS NEECHE) -->
       <div id="dashTab">
         <div class="grid-3" style="margin-bottom:15px;">
           <div class="stat-card"><small>Total Goods Value (Stock)</small><h3 id="dGoodsVal" style="color:#0284c7;">₹0.00</h3></div>
@@ -182,27 +182,33 @@
           <div class="stat-card"><small>Total Cash + UPI</small><h3 id="dCashBank" style="color:#0f172a;">₹0.00</h3></div>
         </div>
 
-        <div class="grid-2" style="margin-bottom:20px;">
-          <div class="card">
-            <h4 style="margin:0 0 10px;">📊 Date-wise Sale vs Purchase</h4>
-            <canvas id="barChart" height="140"></canvas>
-          </div>
-          <div class="card">
-            <h4 style="margin:0 0 10px;">🍩 Business Overview</h4>
-            <canvas id="pieChart" height="140"></canvas>
-          </div>
-        </div>
-
+        <!-- QUICK ACTIONS UPAR -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3 style="margin:0;">Quick Actions</h3>
-            <button class="btn btn-sm" onclick="loadDashboard()">🔄 Refresh Graphs</button>
+            <h3 style="margin:0;">⚡ Quick Actions</h3>
+            <button class="btn btn-sm" onclick="loadDashboard()">🔄 Refresh Dashboard</button>
           </div>
           <div class="grid-4" style="margin-top:15px;">
             <button class="btn" onclick="document.querySelectorAll('.nav-item')[1].click()">+ New Sale Bill</button>
             <button class="btn btn-success" onclick="document.querySelectorAll('.nav-item')[3].click()">+ Add Purchase</button>
             <button class="btn btn-warn" onclick="document.querySelectorAll('.nav-item')[11].click()">📈 Profit Report</button>
             <button class="btn" style="background:#475569;" onclick="document.querySelectorAll('.nav-item')[12].click()">⚙️ Shop Profile</button>
+          </div>
+        </div>
+
+        <!-- COMPACT GRAPHS NEECHE -->
+        <div class="grid-2">
+          <div class="card" style="margin-bottom:0;">
+            <h4 style="margin:0 0 10px;">📊 Date-wise Sale vs Purchase</h4>
+            <div style="position:relative; height:240px;">
+              <canvas id="barChart"></canvas>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <h4 style="margin:0 0 10px;">🍩 Business Overview</h4>
+            <div style="position:relative; height:240px;">
+              <canvas id="pieChart"></canvas>
+            </div>
           </div>
         </div>
       </div>
@@ -677,7 +683,7 @@
     if (tabId === "profileTab") loadProfileForm();
   }
 
-  // ==================== DASHBOARD + GRAPHS ====================
+  // ==================== DASHBOARD + COMPACT GRAPHS ====================
   async function loadDashboard() {
     const [d, a] = await Promise.all([
       apiCall({ action: "getDashboard", sheetId: session.sheetId }),
@@ -705,6 +711,10 @@
             { label: "Sale (₹)", data: a.dateWise.map(x => x.sale), backgroundColor: "#16a34a" },
             { label: "Purchase (₹)", data: a.dateWise.map(x => x.purchase), backgroundColor: "#d97706" }
           ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
         }
       });
 
@@ -717,6 +727,13 @@
             data: [a.totalGoodsValue, a.totalSale, Math.max(0, a.totalProfit), Math.max(0, d.totalUdhaar)],
             backgroundColor: ["#0284c7", "#1a73e8", "#16a34a", "#dc2626"]
           }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "right" }
+          }
         }
       });
     }
