@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Multi-Shop Billing ERP</title>
   <style>
-    :root { --primary: #1a73e8; --dark: #1e293b; --bg: #f1f5f9; --white: #ffffff; --danger: #dc2626; --success: #16a34a; }
+    :root { --primary: #1a73e8; --dark: #1e293b; --bg: #f1f5f9; --white: #ffffff; --danger: #dc2626; --success: #16a34a; --warn: #d97706; }
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { margin: 0; background: var(--bg); color: #334155; }
     .hidden { display: none !important; }
@@ -21,7 +21,8 @@
     .btn:hover { opacity: 0.92; }
     .btn-success { background: var(--success); }
     .btn-danger { background: var(--danger); }
-    .btn-sm { width: auto; padding: 6px 12px; font-size: 13px; margin: 0; }
+    .btn-warn { background: var(--warn); }
+    .btn-sm { width: auto; padding: 5px 10px; font-size: 12px; margin: 0 2px; }
     .switch-link { text-align: center; margin-top: 14px; font-size: 13px; color: var(--primary); cursor: pointer; font-weight: 600; }
 
     /* App Layout */
@@ -45,6 +46,8 @@
     th, td { border: 1px solid #e2e8f0; padding: 9px 10px; text-align: left; }
     th { background: #f8fafc; font-weight: 600; }
     .badge { padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; background: #e0f2fe; color: #0369a1; }
+    .hold-bar { background: #fffbeb; border: 1px solid #fcd34d; padding: 12px 15px; border-radius: 8px; margin-bottom: 15px; }
+    .hold-chip { display: inline-flex; align-items: center; gap: 8px; background: white; border: 1px solid #f59e0b; padding: 6px 10px; border-radius: 6px; margin: 4px 6px 0 0; font-size: 13px; }
     .summary-box { background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 15px; }
     .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; }
     .summary-total { font-size: 18px; font-weight: bold; color: var(--primary); border-top: 1px solid #cbd5e1; padding-top: 8px; margin-top: 8px; }
@@ -111,6 +114,7 @@
     </div>
     <div class="nav-item active" onclick="showTab('billingTab', this)">🧾 New Bill (POS)</div>
     <div class="nav-item" onclick="showTab('productsTab', this)">📦 Products & Stock</div>
+    <div class="nav-item" onclick="showTab('returnTab', this)">🔄 Sales Return</div>
     <div class="nav-item" onclick="showTab('khataTab', this)">📒 Parties Khata</div>
     <div class="nav-item" onclick="showTab('cashbookTab', this)">💰 Cashbook</div>
     <div style="margin-top:auto;">
@@ -127,6 +131,12 @@
     <div class="page-body no-print">
       <!-- TAB 1: BILLING -->
       <div id="billingTab">
+        <!-- HELD BILLS BAR -->
+        <div id="heldBillsBox" class="hold-bar hidden">
+          <strong style="color:#b45309; font-size:13px;">⏸️ Hold kiye gaye Bills (Resume karne ke liye click karein):</strong>
+          <div id="heldBillsList" style="margin-top:6px;"></div>
+        </div>
+
         <div class="card">
           <div class="grid-4">
             <div class="form-group"><label>Bill Type</label>
@@ -169,7 +179,8 @@
 
           <div style="display:flex; gap:10px; margin-top:15px;">
             <button class="btn btn-success" id="saveBillBtn" onclick="saveBill()">💾 Save Bill & Update Stock</button>
-            <button class="btn" style="background:#475569;" onclick="printLastBill()">🖨️ Print Invoice</button>
+            <button class="btn btn-warn" style="max-width:180px;" onclick="holdBill()">⏸️ Hold Bill</button>
+            <button class="btn" style="background:#475569; max-width:180px;" onclick="printLastBill()">🖨️ Print Invoice</button>
           </div>
         </div>
       </div>
@@ -177,7 +188,8 @@
       <!-- TAB 2: PRODUCTS & STOCK -->
       <div id="productsTab" class="hidden">
         <div class="card">
-          <h3 style="margin-top:0;">Add New Product</h3>
+          <h3 id="prodFormTitle" style="margin-top:0;">Add New Product</h3>
+          <input type="hidden" id="editProdId" value="">
           <div class="grid-4">
             <div class="form-group"><label>Item Name</label><input type="text" id="pName" placeholder="Product name"></div>
             <div class="form-group"><label>Unit</label>
@@ -193,10 +205,13 @@
             </div>
             <div class="form-group"><label>Purchase Rate (₹)</label><input type="number" id="pPurRate" value="0" step="any"></div>
             <div class="form-group"><label>Sale Rate (₹)</label><input type="number" id="pSaleRate" placeholder="0" step="any"></div>
-            <div class="form-group"><label>Opening Stock</label><input type="number" id="pStock" value="10" step="any"></div>
+            <div class="form-group"><label>Current Stock</label><input type="number" id="pStock" value="10" step="any"></div>
             <div class="form-group"><label>Min Stock Alert</label><input type="number" id="pMinStock" value="5" step="any"></div>
           </div>
-          <button class="btn btn-success" style="max-width:220px;" id="addProdBtn" onclick="addProduct()">+ Save Product</button>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-success" style="max-width:220px;" id="addProdBtn" onclick="saveProduct()">+ Save Product</button>
+            <button class="btn hidden" style="max-width:150px; background:#64748b;" id="cancelEditBtn" onclick="cancelEditProduct()">Cancel Edit</button>
+          </div>
         </div>
 
         <div class="card">
@@ -205,13 +220,36 @@
             <button class="btn btn-sm" onclick="loadProducts()">🔄 Refresh</button>
           </div>
           <table>
-            <thead><tr><th>ID</th><th>Item Name</th><th>HSN</th><th>GST %</th><th>Sale Rate</th><th>Current Stock</th></tr></thead>
-            <tbody id="prodListBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+            <thead><tr><th>ID</th><th>Item Name</th><th>HSN</th><th>GST %</th><th>Sale Rate</th><th>Current Stock</th><th>Action</th></tr></thead>
+            <tbody id="prodListBody"><tr><td colspan="7" style="text-align:center;">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
 
-      <!-- TAB 3: PARTIES KHATA -->
+      <!-- TAB 3: SALES RETURN -->
+      <div id="returnTab" class="hidden">
+        <div class="card">
+          <h3 style="margin-top:0;">Samaan Return (Sales Return)</h3>
+          <div class="grid-3">
+            <div class="form-group"><label>Customer Name</label><input type="text" id="retCustName" placeholder="Walk-in Customer"></div>
+            <div class="form-group"><label>Customer Mobile</label><input type="text" id="retCustMobile" placeholder="Mobile"></div>
+            <div class="form-group"><label>Select Returned Item</label><select id="retProdSelect" onchange="calcReturnAmt()"></select></div>
+            <div class="form-group"><label>Return Qty</label><input type="number" id="retQty" value="1" min="0.01" step="any" oninput="calcReturnAmt()"></div>
+            <div class="form-group"><label>Refund Amount (₹)</label><input type="number" id="retAmt" value="0" step="any"></div>
+            <div class="form-group"><label>Refund Mode</label>
+              <select id="retMode">
+                <option value="Cash">Cash Wapas Diya</option>
+                <option value="UPI">UPI / Bank Wapas Diya</option>
+                <option value="Khata">Khata me Adjust (Udhaar Kam)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group"><label>Return Reason (Optional)</label><input type="text" id="retReason" placeholder="e.g. Damaged / Wrong size"></div>
+          <button class="btn btn-danger" style="max-width:260px;" id="retBtn" onclick="processReturn()">🔄 Save Return & Stock Plus Karein</button>
+        </div>
+      </div>
+
+      <!-- TAB 4: PARTIES KHATA -->
       <div id="khataTab" class="hidden">
         <div class="grid-2" style="margin-bottom:15px;">
           <div class="stat-card"><small>Total Udhaar (Lena Hai)</small><h3 id="statUdhaar" style="color:#dc2626;">₹0.00</h3></div>
@@ -229,7 +267,7 @@
         </div>
       </div>
 
-      <!-- TAB 4: CASHBOOK -->
+      <!-- TAB 5: CASHBOOK -->
       <div id="cashbookTab" class="hidden">
         <div class="grid-3" style="margin-bottom:15px;">
           <div class="stat-card"><small>Cash in Hand</small><h3 id="statCash" style="color:#16a34a;">₹0.00</h3></div>
@@ -267,6 +305,7 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzmTGoBC_Nxe_V7Ri6zBxe19uwb8Vg3mCivyuTyHXvzA5uy8Lp2JlX7jV2YfuX4m34Q/exec";
 
   let session = JSON.parse(localStorage.getItem("erpSession")) || null;
+  let heldBills = JSON.parse(localStorage.getItem("erpHeldBills")) || [];
   let productsList = [];
   let cart = [];
   let lastSavedBill = null;
@@ -333,10 +372,11 @@
     document.getElementById("topGstBadge").innerText = session.gstEnabled === "Yes" ? "GST: " + (session.gstin || "Active") : "Non-GST Shop";
     if (session.gstEnabled === "No") document.getElementById("billType").value = "Non-GST";
     loadProducts();
+    renderHeldBills();
   }
 
   function showTab(tabId, el) {
-    ["billingTab", "productsTab", "khataTab", "cashbookTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
+    ["billingTab", "productsTab", "returnTab", "khataTab", "cashbookTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
     document.getElementById(tabId).classList.remove("hidden");
     document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
     el.classList.add("active");
@@ -345,30 +385,80 @@
     if (tabId === "cashbookTab") loadCashbook();
   }
 
+  // ==================== PRODUCTS (ADD, EDIT, DELETE) ====================
   async function loadProducts() {
     const data = await apiCall({ action: "getProducts", sheetId: session.sheetId });
     if (data.status === "success") {
       productsList = data.products;
       const sel = document.getElementById("prodSelect");
+      const retSel = document.getElementById("retProdSelect");
       const tbody = document.getElementById("prodListBody");
-      sel.innerHTML = productsList.length ? "" : "<option value=''>Pehle Products tab me item add karein</option>";
-      tbody.innerHTML = productsList.length ? "" : "<tr><td colspan='6' style='text-align:center;'>Koi product nahi hai</td></tr>";
+      const emptyOpt = "<option value=''>Pehle Products tab me item add karein</option>";
+      sel.innerHTML = productsList.length ? "" : emptyOpt;
+      retSel.innerHTML = productsList.length ? "" : emptyOpt;
+      tbody.innerHTML = productsList.length ? "" : "<tr><td colspan='7' style='text-align:center;'>Koi product nahi hai</td></tr>";
 
       productsList.forEach(p => {
-        sel.innerHTML += `<option value="${p.id}">${p.name} (₹${p.rate}/${p.unit} | Stock: ${p.stock} ${p.unit})</option>`;
-        tbody.innerHTML += `<tr><td>${p.id}</td><td>${p.name}</td><td>${p.hsn}</td><td>${p.gst}%</td><td>₹${p.rate}/${p.unit}</td><td><strong>${p.stock} ${p.unit}</strong></td></tr>`;
+        const optHtml = `<option value="${p.id}">${p.name} (₹${p.rate}/${p.unit} | Stock: ${p.stock} ${p.unit})</option>`;
+        sel.innerHTML += optHtml;
+        retSel.innerHTML += optHtml;
+        tbody.innerHTML += `<tr>
+          <td>${p.id}</td><td>${p.name}</td><td>${p.hsn}</td><td>${p.gst}%</td>
+          <td>₹${p.rate}/${p.unit}</td><td><strong>${p.stock} ${p.unit}</strong></td>
+          <td>
+            <button class="btn btn-warn btn-sm" onclick="startEditProduct('${p.id}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}', '${p.name}')">Del</button>
+          </td>
+        </tr>`;
       });
+      calcReturnAmt();
     }
   }
 
-  async function addProduct() {
+  function startEditProduct(id) {
+    const p = productsList.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById("editProdId").value = p.id;
+    document.getElementById("pName").value = p.name;
+    document.getElementById("pUnit").value = p.unit || "Pcs";
+    document.getElementById("pHsn").value = p.hsn || "";
+    document.getElementById("pGst").value = p.gst || 0;
+    document.getElementById("pPurRate").value = p.purRate || 0;
+    document.getElementById("pSaleRate").value = p.rate;
+    document.getElementById("pStock").value = p.stock;
+    document.getElementById("pMinStock").value = p.minStock || 5;
+
+    document.getElementById("prodFormTitle").innerText = "Edit Product: " + p.id;
+    document.getElementById("addProdBtn").innerText = "✔ Update Product";
+    document.getElementById("cancelEditBtn").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEditProduct() {
+    document.getElementById("editProdId").value = "";
+    document.getElementById("pName").value = "";
+    document.getElementById("pHsn").value = "";
+    document.getElementById("pSaleRate").value = "";
+    document.getElementById("pPurRate").value = 0;
+    document.getElementById("pStock").value = 10;
+    document.getElementById("prodFormTitle").innerText = "Add New Product";
+    document.getElementById("addProdBtn").innerText = "+ Save Product";
+    document.getElementById("cancelEditBtn").classList.add("hidden");
+  }
+
+  async function saveProduct() {
     const itemName = document.getElementById("pName").value.trim();
     const saleRate = Number(document.getElementById("pSaleRate").value);
     if (!itemName || !saleRate) return alert("Item Name aur Sale Rate bharein!");
+
+    const editId = document.getElementById("editProdId").value;
     const btn = document.getElementById("addProdBtn");
     btn.disabled = true; btn.innerText = "Saving...";
+
     const data = await apiCall({
-      action: "addProduct", sheetId: session.sheetId, itemName,
+      action: editId ? "editProduct" : "addProduct",
+      itemId: editId,
+      sheetId: session.sheetId, itemName,
       unit: document.getElementById("pUnit").value,
       hsn: document.getElementById("pHsn").value,
       gstPercent: Number(document.getElementById("pGst").value),
@@ -377,11 +467,76 @@
       minStock: Number(document.getElementById("pMinStock").value)
     });
     alert(data.message);
-    btn.disabled = false; btn.innerText = "+ Save Product";
-    document.getElementById("pName").value = ""; document.getElementById("pSaleRate").value = "";
+    btn.disabled = false;
+    cancelEditProduct();
     loadProducts();
   }
 
+  async function deleteProduct(id, name) {
+    if (!confirm(`Kya aap "${name}" (${id}) ko permanently delete karna chahte hain?`)) return;
+    const data = await apiCall({ action: "deleteProduct", sheetId: session.sheetId, itemId: id });
+    alert(data.message);
+    loadProducts();
+  }
+
+  // ==================== BILL HOLD & RESUME ====================
+  function holdBill() {
+    if (!cart.length) return alert("Hold karne ke liye bill me kam se kam 1 item hona chahiye!");
+    const holdObj = {
+      id: Date.now(),
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      custName: document.getElementById("custName").value.trim() || "Walk-in",
+      custMobile: document.getElementById("custMobile").value.trim(),
+      billType: document.getElementById("billType").value,
+      discount: document.getElementById("billDiscount").value,
+      cart: [...cart]
+    };
+    heldBills.push(holdObj);
+    localStorage.setItem("erpHeldBills", JSON.stringify(heldBills));
+
+    cart = [];
+    document.getElementById("custName").value = "";
+    document.getElementById("custMobile").value = "";
+    document.getElementById("billDiscount").value = 0;
+    renderCart();
+    renderHeldBills();
+  }
+
+  function renderHeldBills() {
+    const box = document.getElementById("heldBillsBox");
+    const list = document.getElementById("heldBillsList");
+    if (!heldBills.length) { box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    list.innerHTML = heldBills.map((h, i) => `
+      <span class="hold-chip">
+        <span><strong>${h.custName}</strong> (${h.cart.length} items • ${h.time})</span>
+        <button class="btn btn-success btn-sm" onclick="resumeBill(${i})">▶ Resume</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteHold(${i})">X</button>
+      </span>
+    `).join("");
+  }
+
+  function resumeBill(idx) {
+    if (cart.length && !confirm("Abhi jo bill chal raha hai woh clear ho jayega. Continue karein?")) return;
+    const h = heldBills[idx];
+    document.getElementById("custName").value = h.custName === "Walk-in" ? "" : h.custName;
+    document.getElementById("custMobile").value = h.custMobile || "";
+    document.getElementById("billType").value = h.billType || "GST";
+    document.getElementById("billDiscount").value = h.discount || 0;
+    cart = h.cart;
+    heldBills.splice(idx, 1);
+    localStorage.setItem("erpHeldBills", JSON.stringify(heldBills));
+    renderCart();
+    renderHeldBills();
+  }
+
+  function deleteHold(idx) {
+    heldBills.splice(idx, 1);
+    localStorage.setItem("erpHeldBills", JSON.stringify(heldBills));
+    renderHeldBills();
+  }
+
+  // ==================== BILLING POS ====================
   function addToCart() {
     const id = document.getElementById("prodSelect").value;
     const qty = Number(document.getElementById("prodQty").value);
@@ -486,6 +641,38 @@
     window.print();
   }
 
+  // ==================== SALES RETURN ====================
+  function calcReturnAmt() {
+    const id = document.getElementById("retProdSelect").value;
+    const qty = Number(document.getElementById("retQty").value) || 0;
+    const prod = productsList.find(p => p.id === id);
+    if (prod) document.getElementById("retAmt").value = (Number(prod.rate) * qty).toFixed(2);
+  }
+
+  async function processReturn() {
+    const id = document.getElementById("retProdSelect").value;
+    const prod = productsList.find(p => p.id === id);
+    const qty = Number(document.getElementById("retQty").value);
+    if (!prod || qty <= 0) return alert("Sahi Product aur Return Qty chunein!");
+
+    const btn = document.getElementById("retBtn");
+    btn.disabled = true; btn.innerText = "Processing Return...";
+    const data = await apiCall({
+      action: "salesReturn", sheetId: session.sheetId,
+      partyName: document.getElementById("retCustName").value.trim() || "Walk-in Customer",
+      partyMobile: document.getElementById("retCustMobile").value.trim(),
+      itemId: prod.id, itemName: prod.name, qty,
+      refundAmt: Number(document.getElementById("retAmt").value) || 0,
+      refundMode: document.getElementById("retMode").value,
+      reason: document.getElementById("retReason").value.trim()
+    });
+    alert(data.message);
+    btn.disabled = false; btn.innerText = "🔄 Save Return & Stock Plus Karein";
+    document.getElementById("retReason").value = "";
+    loadProducts();
+  }
+
+  // ==================== KHATA & CASHBOOK ====================
   async function loadKhata() {
     const tbody = document.getElementById("khataBody");
     tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Loading...</td></tr>";
