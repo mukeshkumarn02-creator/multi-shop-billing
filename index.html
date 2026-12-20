@@ -120,6 +120,8 @@
     <div class="nav-item" onclick="showTab('returnTab', this)">🔄 Sales Return</div>
     <div class="nav-item" onclick="showTab('khataTab', this)">📒 Parties Khata</div>
     <div class="nav-item" onclick="showTab('cashbookTab', this)">💰 Cashbook</div>
+    <div class="nav-item" onclick="showTab('gstTab', this)">📑 GST Reports</div>
+    <div class="nav-item" onclick="showTab('stockReportTab', this)">⚠️ Stock & Reorder</div>
     <div style="margin-top:auto;">
       <button class="btn btn-danger" onclick="logout()">Logout</button>
     </div>
@@ -149,7 +151,7 @@
             <button class="btn" onclick="document.querySelectorAll('.nav-item')[1].click()">+ New Sale Bill</button>
             <button class="btn btn-success" onclick="document.querySelectorAll('.nav-item')[3].click()">+ Add Purchase</button>
             <button class="btn btn-warn" onclick="document.querySelectorAll('.nav-item')[6].click()">📒 Udhaar Vasooli</button>
-            <button class="btn" style="background:#475569;" onclick="document.querySelectorAll('.nav-item')[2].click()">📜 View Bill History</button>
+            <button class="btn" style="background:#475569;" onclick="document.querySelectorAll('.nav-item')[8].click()">📑 GST Reports</button>
           </div>
         </div>
       </div>
@@ -174,7 +176,6 @@
           </div>
           <hr style="border:0; border-top:1px solid #e2e8f0; margin:15px 0;">
 
-          <!-- BARCODE / QUICK SCAN -->
           <div class="grid-4" style="align-items:end; background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px;">
             <div class="form-group" style="grid-column: span 2; margin:0;">
               <label>🔍 Barcode Scan ya Item Name/ID likh kar Enter dabayein</label>
@@ -196,7 +197,7 @@
             <div>
               <div class="grid-2">
                 <div class="form-group"><label>Discount (₹)</label><input type="number" id="billDiscount" value="0" oninput="renderCart()"></div>
-                <div class="form-group"><label>Paid Amount (₹)</label><input type="number" id="paidAmt" value="0" oninput="updateDue()"></div>
+                <div class="form-group"><label>Paid Amount (₹)</label><input type="number" id="paidAmt" value="0" step="any" oninput="updateDue()"></div>
               </div>
               <div id="dueStatus" style="font-weight:bold; font-size:14px; margin-top:6px;"></div>
             </div>
@@ -252,7 +253,7 @@
           </table>
           <div class="grid-3" style="margin-top:15px; align-items:end;">
             <div class="form-group"><label>Total Purchase Bill (₹)</label><input type="number" id="purTotal" readonly value="0"></div>
-            <div class="form-group"><label>Paid to Supplier (₹)</label><input type="number" id="purPaid" value="0"></div>
+            <div class="form-group"><label>Paid to Supplier (₹)</label><input type="number" id="purPaid" value="0" step="any"></div>
             <button class="btn btn-success" id="savePurBtn" onclick="savePurchase()">📥 Save Purchase & Stock Plus</button>
           </div>
         </div>
@@ -316,24 +317,52 @@
 
       <!-- TAB 6: PARTIES KHATA & VASOOLI -->
       <div id="khataTab" class="hidden">
-        <div class="card">
+        <div class="card" id="khataPayCard">
           <h3 style="margin-top:0;">Udhaar Vasooli / Supplier Payment</h3>
           <div class="grid-4" style="align-items:end;">
-            <div class="form-group"><label>Type</label><select id="kpType"><option value="Receive">Customer se Aaya (Vasooli)</option><option value="Pay">Supplier ko Diya (Payment)</option></select></div>
-            <div class="form-group"><label>Party Name</label><input type="text" id="kpName" placeholder="Customer / Supplier Name"></div>
-            <div class="form-group"><label>Amount (₹)</label><input type="number" id="kpAmt" placeholder="0"></div>
-            <div class="form-group"><label>Mode</label><select id="kpMode"><option value="Cash">Cash</option><option value="UPI">UPI / Bank</option></select></div>
+            <div class="form-group">
+              <label>Type</label>
+              <select id="kpType">
+                <option value="Receive">Customer se Aaya (Vasooli)</option>
+                <option value="Pay">Supplier ko Diya (Payment)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Party Name</label>
+              <input type="text" id="kpName" placeholder="Customer / Supplier Name">
+            </div>
+            <div class="form-group">
+              <label>Amount (₹) <small style="color:#64748b; font-weight:normal;">(Partial ke liye edit karein)</small></label>
+              <input type="number" id="kpAmt" placeholder="0" step="any">
+            </div>
+            <div class="form-group">
+              <label>Mode</label>
+              <select id="kpMode">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI / Bank</option>
+              </select>
+            </div>
           </div>
-          <button class="btn btn-success" style="max-width:220px;" id="kpBtn" onclick="saveKhataPayment()">✔ Save Payment Entry</button>
+          <button class="btn btn-success" style="max-width:240px;" id="kpBtn" onclick="saveKhataPayment()">✔ Receive / Save Payment</button>
         </div>
+
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <h3 style="margin:0;">Parties Khata Ledger</h3>
             <button class="btn btn-sm" onclick="loadKhata()">🔄 Refresh</button>
           </div>
           <table>
-            <thead><tr><th>Party Name</th><th>Type</th><th>Udhaar (+)</th><th>Jama / Paid (-)</th><th>Net Balance</th></tr></thead>
-            <tbody id="khataBody"><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
+            <thead>
+              <tr>
+                <th>Party Name</th>
+                <th>Type</th>
+                <th>Total Udhaar (+)</th>
+                <th>Total Jama / Paid (-)</th>
+                <th>Net Balance</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="khataBody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -351,7 +380,7 @@
             <div class="form-group"><label>Type</label><select id="cbType"><option value="Out">Expense (Kharch)</option><option value="In">Receipt (Aaya)</option></select></div>
             <div class="form-group"><label>Mode</label><select id="cbMode"><option value="Cash">Cash</option><option value="UPI">UPI / Bank</option></select></div>
             <div class="form-group"><label>Particulars</label><input type="text" id="cbPart" placeholder="e.g. Shop Rent / Tea"></div>
-            <div class="form-group"><label>Amount (₹)</label><input type="number" id="cbAmt" placeholder="0"></div>
+            <div class="form-group"><label>Amount (₹)</label><input type="number" id="cbAmt" placeholder="0" step="any"></div>
           </div>
           <button class="btn btn-success" style="max-width:220px;" id="cbBtn" onclick="addCashEntry()">+ Save Entry</button>
         </div>
@@ -363,6 +392,54 @@
           <table>
             <thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Cash In/Out</th><th>Bank/UPI In/Out</th></tr></thead>
             <tbody id="cashbookBody"><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 8: GST REPORTS -->
+      <div id="gstTab" class="hidden">
+        <div class="card">
+          <h3 style="margin-top:0;">GSTR-1 & GSTR-3B Report</h3>
+          <div class="grid-4" style="align-items:end;">
+            <div class="form-group"><label>From Date</label><input type="date" id="gstFrom"></div>
+            <div class="form-group"><label>To Date</label><input type="date" id="gstTo"></div>
+            <button class="btn" onclick="loadGstReport()">🔍 Generate Report</button>
+            <button class="btn btn-success" onclick="exportGstCSV()">📥 Export CSV (For CA)</button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:15px;">
+          <div class="stat-card"><small>Total Taxable Value</small><h3 id="gTaxable">₹0.00</h3></div>
+          <div class="stat-card"><small>Total CGST</small><h3 id="gCgst" style="color:#1a73e8;">₹0.00</h3></div>
+          <div class="stat-card"><small>Total SGST</small><h3 id="gSgst" style="color:#1a73e8;">₹0.00</h3></div>
+          <div class="stat-card"><small>Total GST Invoice Amt</small><h3 id="gGross" style="color:#16a34a;">₹0.00</h3></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">GST Invoice List (GSTR-1)</h3>
+          <table>
+            <thead><tr><th>Bill No</th><th>Date</th><th>Customer</th><th>Taxable (₹)</th><th>CGST (₹)</th><th>SGST (₹)</th><th>Total (₹)</th></tr></thead>
+            <tbody id="gstBody"><tr><td colspan="7" style="text-align:center;">Date chunein aur Generate Report dabayein</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 9: STOCK REPORT & REQUIRED STOCK -->
+      <div id="stockReportTab" class="hidden">
+        <div class="grid-3" style="margin-bottom:15px;">
+          <div class="stat-card"><small>Total Stock Value (Purchase Cost)</small><h3 id="stPurVal" style="color:#1a73e8;">₹0.00</h3></div>
+          <div class="stat-card"><small>Total Stock Value (Sale Value)</small><h3 id="stSaleVal" style="color:#16a34a;">₹0.00</h3></div>
+          <div class="stat-card"><small>Low Stock / Required Items</small><h3 id="stLowCount" style="color:#dc2626;">0 Items</h3></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; color:#dc2626;">⚠️ Required Stock (Low Stock Alert)</h3>
+            <button class="btn btn-wa btn-sm" onclick="shareReorderWhatsApp()">💬 WhatsApp Order List</button>
+          </div>
+          <table>
+            <thead><tr><th>Item Name</th><th>Current Stock</th><th>Min Alert Level</th><th>Status</th><th>Suggested Order</th></tr></thead>
+            <tbody id="lowStockBody"><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -378,6 +455,7 @@
   let session = JSON.parse(localStorage.getItem("erpSession")) || null;
   let heldBills = JSON.parse(localStorage.getItem("erpHeldBills")) || [];
   let productsList = [], billsList = [], cart = [], purCart = [], lastSavedBill = null;
+  let currentGstBills = [], lowStockItems = [];
 
   if (session) initApp();
 
@@ -444,7 +522,7 @@
   }
 
   function showTab(tabId, el) {
-    ["dashTab", "billingTab", "historyTab", "purchaseTab", "productsTab", "returnTab", "khataTab", "cashbookTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
+    ["dashTab", "billingTab", "historyTab", "purchaseTab", "productsTab", "returnTab", "khataTab", "cashbookTab", "gstTab", "stockReportTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
     document.getElementById(tabId).classList.remove("hidden");
     document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
     el.classList.add("active");
@@ -453,6 +531,8 @@
     if (tabId === "historyTab") loadBills();
     if (tabId === "khataTab") loadKhata();
     if (tabId === "cashbookTab") loadCashbook();
+    if (tabId === "gstTab") loadGstReport();
+    if (tabId === "stockReportTab") renderStockReport();
   }
 
   async function loadDashboard() {
@@ -484,7 +564,7 @@
           <td><strong>${p.stock} ${p.unit}</strong></td>
           <td>
             <button class="btn btn-warn btn-sm" onclick="startEditProduct('${p.id}')">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}', '${p.name}')">Del</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}', '${p.name.replace(/'/g, "\\'")}')">Del</button>
           </td>
         </tr>`;
       });
@@ -589,20 +669,22 @@
   let currentGrandTotal = 0, currentTaxable = 0, currentCgst = 0, currentSgst = 0;
   function updateTotals(taxable, cgst, sgst) {
     const disc = Number(document.getElementById("billDiscount").value) || 0;
-    currentTaxable = taxable; currentCgst = cgst; currentSgst = sgst;
-    currentGrandTotal = Math.max(0, taxable + cgst + sgst - disc);
-    document.getElementById("sumTaxable").innerText = "₹" + taxable.toFixed(2);
-    document.getElementById("sumCgst").innerText = "₹" + cgst.toFixed(2);
-    document.getElementById("sumSgst").innerText = "₹" + sgst.toFixed(2);
+    currentTaxable = Number(taxable.toFixed(2));
+    currentCgst = Number(cgst.toFixed(2));
+    currentSgst = Number(sgst.toFixed(2));
+    currentGrandTotal = Math.max(0, Number((taxable + cgst + sgst - disc).toFixed(2)));
+    document.getElementById("sumTaxable").innerText = "₹" + currentTaxable.toFixed(2);
+    document.getElementById("sumCgst").innerText = "₹" + currentCgst.toFixed(2);
+    document.getElementById("sumSgst").innerText = "₹" + currentSgst.toFixed(2);
     document.getElementById("sumDisc").innerText = "- ₹" + disc.toFixed(2);
     document.getElementById("sumTotal").innerText = "₹" + currentGrandTotal.toFixed(2);
-    document.getElementById("paidAmt").value = currentGrandTotal.toFixed(0);
+    document.getElementById("paidAmt").value = currentGrandTotal.toFixed(2);
     updateDue();
   }
 
   function updateDue() {
     const paid = Number(document.getElementById("paidAmt").value) || 0;
-    const diff = currentGrandTotal - paid;
+    const diff = Number((currentGrandTotal - paid).toFixed(2));
     const el = document.getElementById("dueStatus");
     if (diff > 0) el.innerHTML = `<span style="color:#dc2626;">Udhaar: ₹${diff.toFixed(2)}</span>`;
     else if (diff < 0) el.innerHTML = `<span style="color:#16a34a;">Advance: ₹${Math.abs(diff).toFixed(2)}</span>`;
@@ -661,7 +743,7 @@
     const data = await apiCall(payload);
     alert(data.message);
     if (data.status === "success") {
-      lastSavedBill = { ...payload, billNo: data.billNo, date: new Date().toLocaleDateString() };
+      lastSavedBill = { ...payload, billNo: data.billNo, date: new Date().toLocaleDateString("en-IN") };
       cart = []; renderCart(); loadProducts();
     }
     btn.disabled = false; btn.innerText = "💾 Save Bill & Update Stock";
@@ -680,7 +762,7 @@
           <td><strong>${b.billNo}</strong></td><td>${b.date}</td>
           <td>${b.partyName}<br><small>${b.partyMobile}</small></td>
           <td><strong>₹${b.grandTotal.toFixed(2)}</strong></td>
-          <td>Paid: ₹${b.paidAmt}<br>${b.udhaarAmt > 0 ? '<span style="color:#dc2626;">Due: ₹'+b.udhaarAmt+'</span>' : '<span style="color:#16a34a;">Paid ✔</span>'}</td>
+          <td>Paid: ₹${b.paidAmt.toFixed(2)}<br>${b.udhaarAmt > 0 ? '<span style="color:#dc2626;">Due: ₹'+b.udhaarAmt.toFixed(2)+'</span>' : '<span style="color:#16a34a;">Paid ✔</span>'}</td>
           <td>
             <button class="btn btn-sm" onclick="printBillObj(billsList[${i}])">🖨️ Print</button>
             <button class="btn btn-wa btn-sm" onclick="shareWhatsApp(billsList[${i}])">💬 WhatsApp</button>
@@ -694,7 +776,7 @@
     let phone = String(b.partyMobile || "").replace(/\D/g, "");
     if (phone.length === 10) phone = "91" + phone;
     let itemsTxt = b.items.map(i => `• ${i.name} (${i.qty} ${i.unit || 'Pcs'}) - ₹${(i.qty * i.rate).toFixed(0)}`).join("%0A");
-    let msg = `*${session.shopName}*%0ABill No: ${b.billNo} | Date: ${b.date}%0ACustomer: ${b.partyName}%0A----------------%0A${itemsTxt}%0A----------------%0A*Grand Total: ₹${b.grandTotal.toFixed(2)}*%0APaid: ₹${b.paidAmt} | Due: ₹${b.udhaarAmt || 0}%0AThank you for shopping!`;
+    let msg = `*${session.shopName}*%0ABill No: ${b.billNo} | Date: ${b.date}%0ACustomer: ${b.partyName}%0A----------------%0A${itemsTxt}%0A----------------%0A*Grand Total: ₹${b.grandTotal.toFixed(2)}*%0APaid: ₹${b.paidAmt.toFixed(2)} | Due: ₹${(b.udhaarAmt || 0).toFixed(2)}%0AThank you for shopping!`;
     window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
   }
 
@@ -707,7 +789,7 @@
       <hr><p><strong>Bill No:</strong> ${b.billNo} | <strong>Date:</strong> ${b.date}<br><strong>Customer:</strong> ${b.partyName} (${b.partyMobile || 'N/A'})</p>
       <table style="width:100%; border-collapse:collapse;"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>
       <h3 style="text-align:right;">Grand Total: ₹${b.grandTotal.toFixed(2)}</h3>
-      <p style="text-align:right;">Paid: ₹${b.paidAmt} | Mode: ${b.paymentMode}</p>`;
+      <p style="text-align:right;">Paid: ₹${Number(b.paidAmt).toFixed(2)} | Mode: ${b.paymentMode}</p>`;
     window.print();
   }
 
@@ -731,7 +813,7 @@
       tbody.innerHTML += `<tr><td>${p.name}</td><td>₹${p.purRate}</td><td>${p.qty} ${p.unit}</td><td>₹${sub.toFixed(2)}</td><td><button class="btn btn-danger btn-sm" onclick="purCart.splice(${i},1);renderPurCart()">X</button></td></tr>`;
     });
     document.getElementById("purTotal").value = tot.toFixed(2);
-    document.getElementById("purPaid").value = tot.toFixed(0);
+    document.getElementById("purPaid").value = tot.toFixed(2);
   }
 
   async function savePurchase() {
@@ -751,7 +833,7 @@
     btn.disabled = false; btn.innerText = "📥 Save Purchase & Stock Plus";
   }
 
-  // ==================== RETURN, KHATA & CASHBOOK ====================
+  // ==================== RETURN ====================
   function calcReturnAmt() {
     const id = document.getElementById("retProdSelect").value;
     const prod = productsList.find(p => p.id === id);
@@ -776,22 +858,64 @@
     alert(data.message); btn.disabled = false; btn.innerText = "🔄 Save Return & Stock Plus"; loadProducts();
   }
 
+  // ==================== CONSOLIDATED KHATA & AUTO-FILL RECEIVE/PAY ====================
   async function loadKhata() {
     const tbody = document.getElementById("khataBody");
-    tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Loading...</td></tr>";
+    tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;'>Loading...</td></tr>";
     const data = await apiCall({ action: "getKhata", sheetId: session.sheetId });
+
     if (data.status === "success") {
-      tbody.innerHTML = data.khata.length ? "" : "<tr><td colspan='5' style='text-align:center;'>Koi entry nahi hai</td></tr>";
+      const map = {};
       data.khata.forEach(k => {
-        tbody.innerHTML += `<tr><td><strong>${k.name}</strong></td><td>${k.type}</td><td style="color:#dc2626;">₹${k.udhaar}</td><td style="color:#16a34a;">₹${k.advance}</td><td><strong>₹${k.net}</strong></td></tr>`;
+        const key = (k.name || "Unknown").trim().toLowerCase();
+        if (!map[key]) {
+          map[key] = { name: k.name, type: k.type, udhaar: 0, advance: 0, net: 0 };
+        }
+        map[key].udhaar += Number(k.udhaar) || 0;
+        map[key].advance += Number(k.advance) || 0;
+        map[key].net += Number(k.net) || 0;
+      });
+
+      const parties = Object.values(map);
+      tbody.innerHTML = parties.length ? "" : "<tr><td colspan='6' style='text-align:center;'>Koi entry nahi hai</td></tr>";
+
+      parties.forEach(p => {
+        const net = Number(p.net.toFixed(2));
+        const safeName = p.name.replace(/'/g, "\\'");
+        let actionBtn = `<span style="color:#16a34a; font-weight:600;">Settled ✔</span>`;
+
+        if (net > 0) {
+          actionBtn = `<button class="btn btn-success btn-sm" onclick="prefillKhataPay('${safeName}', ${net}, 'Receive')">💵 Receive</button>`;
+        } else if (net < 0) {
+          actionBtn = `<button class="btn btn-warn btn-sm" onclick="prefillKhataPay('${safeName}', ${Math.abs(net)}, 'Pay')">💸 Pay</button>`;
+        }
+
+        tbody.innerHTML += `<tr>
+          <td><strong>${p.name}</strong></td>
+          <td>${p.type}</td>
+          <td style="color:#dc2626;">₹${p.udhaar.toFixed(2)}</td>
+          <td style="color:#16a34a;">₹${p.advance.toFixed(2)}</td>
+          <td><strong>₹${net.toFixed(2)}</strong></td>
+          <td>${actionBtn}</td>
+        </tr>`;
       });
     }
+  }
+
+  function prefillKhataPay(name, amount, type) {
+    document.getElementById("kpType").value = type;
+    document.getElementById("kpName").value = name;
+    document.getElementById("kpAmt").value = Number(amount).toFixed(2);
+    document.getElementById("kpBtn").innerText = type === "Receive" ? "✔ Receive Payment" : "✔ Pay Supplier";
+    document.getElementById("khataPayCard").scrollIntoView({ behavior: "smooth" });
+    document.getElementById("kpAmt").focus();
+    document.getElementById("kpAmt").select();
   }
 
   async function saveKhataPayment() {
     const partyName = document.getElementById("kpName").value.trim();
     const amount = Number(document.getElementById("kpAmt").value);
-    if (!partyName || !amount) return alert("Party Name aur Amount bharein!");
+    if (!partyName || amount <= 0) return alert("Party Name aur sahi Amount bharein!");
     const btn = document.getElementById("kpBtn");
     btn.disabled = true; btn.innerText = "Saving...";
     const data = await apiCall({
@@ -799,11 +923,12 @@
       payType: document.getElementById("kpType").value, mode: document.getElementById("kpMode").value
     });
     alert(data.message);
-    btn.disabled = false; btn.innerText = "✔ Save Payment Entry";
+    btn.disabled = false; btn.innerText = "✔ Receive / Save Payment";
     document.getElementById("kpName").value = ""; document.getElementById("kpAmt").value = "";
     loadKhata();
   }
 
+  // ==================== CASHBOOK ====================
   async function loadCashbook() {
     const tbody = document.getElementById("cashbookBody");
     tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Loading...</td></tr>";
@@ -814,8 +939,8 @@
       data.cashbook.forEach(c => {
         cashBal += (c.cashIn - c.cashOut); bankBal += (c.bankIn - c.bankOut);
         tbody.innerHTML += `<tr><td>${c.date}</td><td>${c.type}</td><td>${c.particulars}</td>
-          <td>${c.cashIn > 0 ? '<span style="color:#16a34a;">+₹'+c.cashIn+'</span>' : (c.cashOut > 0 ? '<span style="color:#dc2626;">-₹'+c.cashOut+'</span>' : '-')}</td>
-          <td>${c.bankIn > 0 ? '<span style="color:#16a34a;">+₹'+c.bankIn+'</span>' : (c.bankOut > 0 ? '<span style="color:#dc2626;">-₹'+c.bankOut+'</span>' : '-')}</td></tr>`;
+          <td>${c.cashIn > 0 ? '<span style="color:#16a34a;">+₹'+c.cashIn.toFixed(2)+'</span>' : (c.cashOut > 0 ? '<span style="color:#dc2626;">-₹'+c.cashOut.toFixed(2)+'</span>' : '-')}</td>
+          <td>${c.bankIn > 0 ? '<span style="color:#16a34a;">+₹'+c.bankIn.toFixed(2)+'</span>' : (c.bankOut > 0 ? '<span style="color:#dc2626;">-₹'+c.bankOut.toFixed(2)+'</span>' : '-')}</td></tr>`;
       });
       document.getElementById("statCash").innerText = "₹" + cashBal.toFixed(2);
       document.getElementById("statBank").innerText = "₹" + bankBal.toFixed(2);
@@ -837,6 +962,81 @@
     btn.disabled = false; btn.innerText = "+ Save Entry";
     document.getElementById("cbPart").value = ""; document.getElementById("cbAmt").value = "";
     loadCashbook();
+  }
+
+  // ==================== GST REPORTS & CSV EXPORT ====================
+  async function loadGstReport() {
+    const tbody = document.getElementById("gstBody");
+    tbody.innerHTML = "<tr><td colspan='7' style='text-align:center;'>Loading GST Data...</td></tr>";
+    const data = await apiCall({
+      action: "getGstReport", sheetId: session.sheetId,
+      fromDate: document.getElementById("gstFrom").value,
+      toDate: document.getElementById("gstTo").value
+    });
+    if (data.status === "success") {
+      currentGstBills = data.gstBills;
+      document.getElementById("gTaxable").innerText = "₹" + data.totalTaxable.toFixed(2);
+      document.getElementById("gCgst").innerText = "₹" + data.totalCgst.toFixed(2);
+      document.getElementById("gSgst").innerText = "₹" + data.totalSgst.toFixed(2);
+      document.getElementById("gGross").innerText = "₹" + data.totalGross.toFixed(2);
+
+      tbody.innerHTML = currentGstBills.length ? "" : "<tr><td colspan='7' style='text-align:center;'>Is date range me koi GST bill nahi mila</td></tr>";
+      currentGstBills.forEach(b => {
+        tbody.innerHTML += `<tr>
+          <td><strong>${b.billNo}</strong></td><td>${b.date}</td><td>${b.partyName}</td>
+          <td>₹${b.taxable.toFixed(2)}</td><td>₹${b.cgst.toFixed(2)}</td><td>₹${b.sgst.toFixed(2)}</td>
+          <td><strong>₹${b.grand.toFixed(2)}</strong></td>
+        </tr>`;
+      });
+    }
+  }
+
+  function exportGstCSV() {
+    if (!currentGstBills.length) return alert("Export karne ke liye koi GST bill nahi hai!");
+    let csv = "BillNo,Date,CustomerName,Mobile,TaxableValue,CGST,SGST,IGST,GrandTotal\n";
+    currentGstBills.forEach(b => {
+      csv += `${b.billNo},${b.date},"${b.partyName}",${b.partyMobile},${b.taxable.toFixed(2)},${b.cgst.toFixed(2)},${b.sgst.toFixed(2)},${b.igst.toFixed(2)},${b.grand.toFixed(2)}\n`;
+    });
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${session.shopName}_GSTR1_Report.csv`;
+    a.click();
+  }
+
+  // ==================== STOCK VALUATION & REQUIRED STOCK ====================
+  function renderStockReport() {
+    let purVal = 0, saleVal = 0;
+    lowStockItems = [];
+    productsList.forEach(p => {
+      purVal += (p.stock * p.purRate);
+      saleVal += (p.stock * p.rate);
+      if (p.stock <= p.minStock) lowStockItems.push(p);
+    });
+
+    document.getElementById("stPurVal").innerText = "₹" + purVal.toFixed(2);
+    document.getElementById("stSaleVal").innerText = "₹" + saleVal.toFixed(2);
+    document.getElementById("stLowCount").innerText = lowStockItems.length + " Items";
+
+    const tbody = document.getElementById("lowStockBody");
+    tbody.innerHTML = lowStockItems.length ? "" : "<tr><td colspan='5' style='text-align:center; color:#16a34a;'>Sabhi items ka stock sufficient hai ✔</td></tr>";
+    lowStockItems.forEach(p => {
+      const orderQty = Math.max(10, (p.minStock * 2) - p.stock);
+      tbody.innerHTML += `<tr style="background:#fef2f2;">
+        <td><strong>${p.name}</strong></td>
+        <td style="color:#dc2626; font-weight:bold;">${p.stock} ${p.unit}</td>
+        <td>${p.minStock} ${p.unit}</td>
+        <td><span style="color:#dc2626; font-weight:600;">${p.stock <= 0 ? 'OUT OF STOCK' : 'LOW STOCK'}</span></td>
+        <td><strong>${orderQty} ${p.unit}</strong></td>
+      </tr>`;
+    });
+  }
+
+  function shareReorderWhatsApp() {
+    if (!lowStockItems.length) return alert("Abhi koi low stock item nahi hai!");
+    let listTxt = lowStockItems.map(p => `• ${p.name} - Need ${Math.max(10, (p.minStock * 2) - p.stock)} ${p.unit} (Current: ${p.stock})`).join("%0A");
+    let msg = `*Stock Order List - ${session.shopName}*%0A----------------%0A${listTxt}%0A----------------%0APlease send quote/delivery.`;
+    window.open(`https://wa.me/?text=${msg}`, "_blank");
   }
 
   function logout() { localStorage.removeItem("erpSession"); location.reload(); }
