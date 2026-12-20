@@ -284,7 +284,6 @@
 </div>
 
 <script>
-  // Aapka latest Google Apps Script Web App URL
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzmTGoBC_Nxe_V7Ri6zBxe19uwb8Vg3mCivyuTyHXvzA5uy8Lp2JlX7jV2YfuX4m34Q/exec";
 
   let session = JSON.parse(localStorage.getItem("erpSession")) || null;
@@ -300,7 +299,12 @@
   }
 
   async function apiCall(payload) {
-    const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
     return await res.json();
   }
 
