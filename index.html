@@ -600,10 +600,10 @@
               </div>
             </div>
             <div style="text-align:center; background:#f8fafc; padding:20px; border-radius:8px; border:1px solid #e2e8f0;">
-              <h4 style="margin-top:0;">Store Logo (Header & Bill Print ke liye)</h4>
+              <h4 style="margin-top:0;">Store Logo (Cloud Saved — Har Device par Dikhega)</h4>
               <img id="logoPreview" src="" style="max-height:100px; max-width:200px; display:none; margin:10px auto; border:1px solid #cbd5e1; padding:4px; background:white;">
               <input type="file" id="logoFile" accept="image/*" onchange="uploadShopLogo(event)" style="margin-top:10px;">
-              <p style="font-size:12px; color:#64748b;">PNG ya JPG logo select karein — header aur bill dono par dikhega.</p>
+              <p style="font-size:12px; color:#64748b;">PNG ya JPG logo select karein — aapki shop ke cloud database me save ho jayega.</p>
             </div>
           </div>
         </div>
@@ -732,10 +732,14 @@
     document.getElementById("topGstBadge").innerText = session.gstEnabled === "Yes" ? "GST: " + (session.gstin || "Active") : "Non-GST Shop";
     if (session.gstEnabled === "No") document.getElementById("billType").value = "Non-GST";
 
-    const savedLogo = localStorage.getItem("erpShopLogo");
-    if (savedLogo) {
-      const img = document.getElementById("topShopLogo");
-      img.src = savedLogo; img.style.display = "block";
+    // Per-User Isolated Cloud Logo
+    const img = document.getElementById("topShopLogo");
+    if (session.logo) {
+      img.src = session.logo;
+      img.style.display = "block";
+    } else {
+      img.src = "";
+      img.style.display = "none";
     }
 
     applyCategoryUI();
@@ -1144,8 +1148,8 @@
 
   function printBillObj(b) {
     if (!b) return alert("Pehle koi bill save ya select karein!");
-    const logo = localStorage.getItem("erpShopLogo") || "";
-    const address = localStorage.getItem("erpShopAddress") || "";
+    const logo = session.logo || "";
+    const address = session.address || "";
     let rows = b.items.map((i, idx) => {
       const meta = [i.extra1, i.extra2, i.extra3].filter(Boolean).join(" | ");
       return `<tr>
@@ -1500,17 +1504,25 @@
     }
   }
 
+  // ==================== CLOUD PROFILE & PER-SHOP LOGO ====================
   function loadProfileForm() {
     document.getElementById("profName").value = session.shopName || "";
     document.getElementById("profMobile").value = session.mobile || "";
-    document.getElementById("profAddress").value = localStorage.getItem("erpShopAddress") || "";
+    document.getElementById("profAddress").value = session.address || "";
     document.getElementById("profGst").value = session.gstEnabled || "Yes";
     document.getElementById("profGstin").value = session.gstin === "N/A" ? "" : (session.gstin || "");
     const baseUrl = window.location.origin + window.location.pathname;
     const slug = (session.shopName || "My-Shop").trim().replace(/\s+/g, "-");
     document.getElementById("customShopUrl").value = `${baseUrl}?shop=${encodeURIComponent(slug)}`;
-    const logo = localStorage.getItem("erpShopLogo");
-    if (logo) { document.getElementById("logoPreview").src = logo; document.getElementById("logoPreview").style.display = "block"; }
+
+    const prev = document.getElementById("logoPreview");
+    if (session.logo) {
+      prev.src = session.logo;
+      prev.style.display = "block";
+    } else {
+      prev.src = "";
+      prev.style.display = "none";
+    }
   }
 
   function copyCustomUrl() {
@@ -1525,10 +1537,29 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      localStorage.setItem("erpShopLogo", ev.target.result);
-      document.getElementById("logoPreview").src = ev.target.result; document.getElementById("logoPreview").style.display = "block";
-      document.getElementById("topShopLogo").src = ev.target.result; document.getElementById("topShopLogo").style.display = "block";
-      alert("Logo save ho gaya! Ab header aur har bill par dikhega.");
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement("canvas");
+        const maxSide = 180;
+        let w = img.width, h = img.height;
+        if (w > h && w > maxSide) { h = (h * maxSide) / w; w = maxSide; }
+        else if (h > maxSide) { w = (w * maxSide) / h; h = maxSide; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+
+        const compressedLogo = canvas.toDataURL("image/webp", 0.75);
+        const res = await apiCall({ action: "saveLogo", sheetId: session.sheetId, logo: compressedLogo });
+        alert(res.message);
+        if (res.status === "success") {
+          session.logo = compressedLogo;
+          localStorage.setItem("erpSession", JSON.stringify(session));
+          document.getElementById("logoPreview").src = compressedLogo;
+          document.getElementById("logoPreview").style.display = "block";
+          document.getElementById("topShopLogo").src = compressedLogo;
+          document.getElementById("topShopLogo").style.display = "block";
+        }
+      };
+      img.src = ev.target.result;
     };
     reader.readAsDataURL(file);
   }
@@ -1544,9 +1575,9 @@
     const res = await apiCall({ action: "updateProfile", shopId: session.shopId, sheetId: session.sheetId, shopName, mobile, address, gstEnabled, gstin, businessType: session.businessType, category: session.category });
     alert(res.message);
     if (res.status === "success") {
-      session.shopName = shopName; session.mobile = mobile; session.gstEnabled = gstEnabled; session.gstin = gstin;
+      session.shopName = shopName; session.mobile = mobile; session.address = address;
+      session.gstEnabled = gstEnabled; session.gstin = gstin;
       localStorage.setItem("erpSession", JSON.stringify(session));
-      localStorage.setItem("erpShopAddress", address);
       initApp();
       loadProfileForm();
     }
