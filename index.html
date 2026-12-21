@@ -262,7 +262,7 @@
               <div class="form-group" style="margin:0;"><label>Manual Select</label><select id="prodSelect"></select></div>
               <div class="form-group" style="margin:0; display:flex; gap:6px;">
                 <input type="number" id="prodQty" value="1" min="0.01" step="any" style="width:70px;" title="Qty">
-                <button class="btn" style="margin:0;" onclick="addToCart()">+ Add</button>
+                <button class="btn" style="margin:0;" onclick="addToCart()">+ Add (Ins)</button>
               </div>
             </div>
 
@@ -299,7 +299,7 @@
               <button class="btn" style="background:#475569; max-width:140px;" onclick="printBillObj(lastSavedBill)">🖨️ Print Last</button>
             </div>
             <div style="margin-top:8px; font-size:12px; color:#64748b;">
-              ⌨️ <strong>Shortcuts:</strong> <code>F2</code> = Save & Print Receipt &nbsp;|&nbsp; <code>Esc</code> = Hold Bill &nbsp;|&nbsp; <code>F1</code> = Resume Held Bill
+              ⌨️ <strong>Shortcuts:</strong> <code>Insert</code> = Add Item &nbsp;|&nbsp; <code>F2</code> = Save & Print Receipt &nbsp;|&nbsp; <code>Esc</code> = Hold Bill &nbsp;|&nbsp; <code>F1</code> = Resume Held Bill
             </div>
           </div>
 
@@ -340,7 +340,7 @@
             <div class="form-group" style="margin:0;"><label>Select Product</label><select id="purProdSelect"></select></div>
             <div class="form-group" style="margin:0;"><label>Purchase Rate (₹)</label><input type="number" id="purRateIn" placeholder="Rate" step="any"></div>
             <div class="form-group" style="margin:0;"><label>Qty Received</label><input type="number" id="purQtyIn" value="10" step="any"></div>
-            <button class="btn" style="margin:0;" onclick="addPurCart()">+ Add Item</button>
+            <button class="btn" style="margin:0;" onclick="addPurCart()">+ Add Item (Ins)</button>
           </div>
           <table>
             <thead><tr><th>Item</th><th>Pur Rate</th><th>Qty</th><th>Total</th><th>Action</th></tr></thead>
@@ -1164,11 +1164,30 @@
     btn.disabled = false; btn.innerText = "💾 Save Bill (F2: Save + Print)";
   }
 
-  // ==================== POS KEYBOARD SHORTCUTS (F2, ESC, F1) ====================
+  // ==================== POS KEYBOARD SHORTCUTS (INSERT, F2, ESC, F1) ====================
   document.addEventListener("keydown", function(e) {
     const appOpen = !document.getElementById("appScreen").classList.contains("hidden");
+    if (!appOpen) return;
+
     const posOpen = !document.getElementById("billingTab").classList.contains("hidden");
-    if (!appOpen || !posOpen) return;
+    const purOpen = !document.getElementById("purchaseTab").classList.contains("hidden");
+
+    // Insert = Item Add karein (POS aur Purchase dono me)
+    if (e.key === "Insert") {
+      if (posOpen) {
+        e.preventDefault();
+        const bVal = document.getElementById("barcodeInput").value.trim();
+        if (bVal) scanAndAdd();
+        else addToCart();
+        document.getElementById("barcodeInput").focus();
+      } else if (purOpen) {
+        e.preventDefault();
+        addPurCart();
+      }
+      return;
+    }
+
+    if (!posOpen) return;
 
     // F2 = Save Bill + Print Receipt
     if (e.key === "F2") {
