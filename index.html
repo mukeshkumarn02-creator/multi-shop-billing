@@ -236,7 +236,7 @@
       <!-- TAB 1: BILLING POS -->
       <div id="billingTab" class="hidden">
         <div id="heldBillsBox" class="hold-bar hidden">
-          <strong style="color:#b45309; font-size:13px;">⏸️ Hold kiye gaye Bills:</strong>
+          <strong style="color:#b45309; font-size:13px;">⏸️ Hold kiye gaye Bills (F1 se Resume karein):</strong>
           <div id="heldBillsList" style="margin-top:6px;"></div>
         </div>
 
@@ -256,8 +256,8 @@
 
             <div class="grid-4" style="align-items:end; background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px;">
               <div class="form-group" style="grid-column: span 2; margin:0;">
-                <label>🔍 Barcode Scan ya Item Name/ID likh kar Enter dabayein</label>
-                <input type="text" id="barcodeInput" placeholder="Scan Barcode or type Item Name..." onkeydown="if(event.key==='Enter') scanAndAdd()">
+                <label>🔍 Barcode Scan karein (Auto-Add) ya Item Name likh kar Enter dabayein</label>
+                <input type="text" id="barcodeInput" placeholder="Scan Barcode or type Item Name..." oninput="autoScanCheck()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanAndAdd(); }">
               </div>
               <div class="form-group" style="margin:0;"><label>Manual Select</label><select id="prodSelect"></select></div>
               <div class="form-group" style="margin:0; display:flex; gap:6px;">
@@ -267,8 +267,8 @@
             </div>
 
             <table>
-              <thead><tr><th>Item & Details</th><th>Rate (₹)</th><th>Qty / Unit</th><th>GST %</th><th>Total (₹)</th><th>Action</th></tr></thead>
-              <tbody id="cartBody"><tr><td colspan="6" style="text-align:center; color:#94a3b8;">Koi item add nahi hai</td></tr></tbody>
+              <thead><tr><th style="width:45px;">SL</th><th>Item & Details</th><th>Rate (₹)</th><th>Qty / Unit</th><th>GST %</th><th>Total (₹)</th><th>Action</th></tr></thead>
+              <tbody id="cartBody"><tr><td colspan="7" style="text-align:center; color:#94a3b8;">Koi item add nahi hai</td></tr></tbody>
             </table>
 
             <div class="grid-2" style="margin-top:15px;">
@@ -288,15 +288,18 @@
               </div>
             </div>
 
-            <div style="display:flex; gap:10px; margin-top:15px; align-items:center;">
-              <button class="btn btn-success" id="saveBillBtn" onclick="saveBill()">💾 Save Bill & Update Stock</button>
-              <button class="btn btn-warn" style="max-width:140px;" onclick="holdBill()">⏸️ Hold Bill</button>
+            <div style="display:flex; gap:10px; margin-top:15px; align-items:center; flex-wrap:wrap;">
+              <button class="btn btn-success" id="saveBillBtn" onclick="saveBill(false)">💾 Save Bill (F2: Save + Print)</button>
+              <button class="btn btn-warn" style="max-width:140px;" onclick="holdBill()">⏸️ Hold (Esc)</button>
               <select id="printSize" style="max-width:150px; margin-top:6px;">
                 <option value="print-a4">A4 Full Paper</option>
                 <option value="print-a5">Half A4 (A5)</option>
                 <option value="print-thermal">Thermal (80mm)</option>
               </select>
               <button class="btn" style="background:#475569; max-width:140px;" onclick="printBillObj(lastSavedBill)">🖨️ Print Last</button>
+            </div>
+            <div style="margin-top:8px; font-size:12px; color:#64748b;">
+              ⌨️ <strong>Shortcuts:</strong> <code>F2</code> = Save & Print Receipt &nbsp;|&nbsp; <code>Esc</code> = Hold Bill &nbsp;|&nbsp; <code>F1</code> = Resume Held Bill
             </div>
           </div>
 
@@ -759,7 +762,7 @@
     loadProducts();
     renderHeldBills();
 
-    // Auto-Sync latest Cloud Logo & Address without needing logout/login
+    // Auto-Sync latest Cloud Logo & Address
     apiCall({ action: "getShopBranding", sheetId: session.sheetId }).then(d => {
       if (d.status === "success") {
         session.logo = d.logo || "";
@@ -779,6 +782,7 @@
     el.classList.add("active");
     document.getElementById("pageTitle").innerText = el.innerText;
     if (tabId === "dashTab") loadDashboard();
+    if (tabId === "billingTab") setTimeout(() => document.getElementById("barcodeInput").focus(), 100);
     if (tabId === "historyTab") loadBills();
     if (tabId === "khataTab") loadKhata();
     if (tabId === "cashbookTab") loadCashbook();
@@ -961,7 +965,7 @@
     alert(data.message); loadProducts();
   }
 
-  // ==================== POS, BARCODE, QUICK TAP & UDHAAR VALIDATION ====================
+  // ==================== POS, AUTO-SCAN BARCODE, QUICK TAP & SHORTCUTS ====================
   function renderQuickItems() {
     const q = (document.getElementById("quickSearch")?.value || "").trim().toLowerCase();
     const grid = document.getElementById("quickItemsGrid");
@@ -990,6 +994,18 @@
     renderCart();
   }
 
+  // Exact Barcode scan hote hi automatic list me add ho jayega
+  function autoScanCheck() {
+    const q = document.getElementById("barcodeInput").value.trim().toLowerCase();
+    if (!q || q.length < 3) return;
+    const exactProd = productsList.find(p => p.id.toLowerCase() === q);
+    if (exactProd) {
+      quickAdd(exactProd.id);
+      document.getElementById("barcodeInput").value = "";
+      document.getElementById("barcodeInput").focus();
+    }
+  }
+
   function scanAndAdd() {
     const q = document.getElementById("barcodeInput").value.trim().toLowerCase();
     if (!q) return;
@@ -997,6 +1013,7 @@
     if (!prod) return alert("Item nahi mila: " + q);
     quickAdd(prod.id);
     document.getElementById("barcodeInput").value = "";
+    document.getElementById("barcodeInput").focus();
   }
 
   function addToCart() {
@@ -1016,7 +1033,7 @@
     const isGst = document.getElementById("billType").value === "GST";
     const tbody = document.getElementById("cartBody");
     if (!cart.length) {
-      tbody.innerHTML = "<tr><td colspan='6' style='text-align:center; color:#94a3b8;'>Koi item add nahi hai</td></tr>";
+      tbody.innerHTML = "<tr><td colspan='7' style='text-align:center; color:#94a3b8;'>Koi item add nahi hai</td></tr>";
       updateTotals(0, 0, 0); return;
     }
     let taxable = 0, totalTax = 0; tbody.innerHTML = "";
@@ -1026,6 +1043,7 @@
       taxable += base; totalTax += tax;
       const meta = [item.extra1, item.extra2, item.extra3].filter(Boolean).join(" | ");
       tbody.innerHTML += `<tr>
+        <td><strong>${i + 1}</strong></td>
         <td><strong>${item.name}</strong>${meta ? '<br><small style="color:#0369a1;">'+meta+'</small>' : ''}</td>
         <td>₹${item.rate}</td><td>${item.qty} ${item.unit}</td>
         <td>${isGst ? item.gst+'%' : '0%'}</td><td>₹${(base+tax).toFixed(2)}</td>
@@ -1097,7 +1115,7 @@
   }
   function deleteHold(idx) { heldBills.splice(idx, 1); localStorage.setItem("erpHeldBills", JSON.stringify(heldBills)); renderHeldBills(); }
 
-  async function saveBill() {
+  async function saveBill(autoPrint = false) {
     if (!cart.length) return alert("Bill me kam se kam 1 item add karein!");
 
     const custName = document.getElementById("custName").value.trim();
@@ -1130,14 +1148,52 @@
       grandTotal: currentGrandTotal, paidAmt: paid, udhaarAmt: udhaarAmt
     };
     const data = await apiCall(payload);
-    alert(data.message);
     if (data.status === "success") {
       lastSavedBill = { ...payload, billNo: data.billNo, date: new Date().toLocaleDateString("en-IN") };
       cart = []; document.getElementById("custName").value = ""; document.getElementById("custMobile").value = "";
       renderCart(); loadProducts();
+      if (autoPrint) {
+        printBillObj(lastSavedBill);
+      } else {
+        alert(data.message);
+      }
+      setTimeout(() => document.getElementById("barcodeInput").focus(), 200);
+    } else {
+      alert(data.message);
     }
-    btn.disabled = false; btn.innerText = "💾 Save Bill & Update Stock";
+    btn.disabled = false; btn.innerText = "💾 Save Bill (F2: Save + Print)";
   }
+
+  // ==================== POS KEYBOARD SHORTCUTS (F2, ESC, F1) ====================
+  document.addEventListener("keydown", function(e) {
+    const appOpen = !document.getElementById("appScreen").classList.contains("hidden");
+    const posOpen = !document.getElementById("billingTab").classList.contains("hidden");
+    if (!appOpen || !posOpen) return;
+
+    // F2 = Save Bill + Print Receipt
+    if (e.key === "F2") {
+      e.preventDefault();
+      if (!document.getElementById("saveBillBtn").disabled) saveBill(true);
+    }
+    // Esc = Hold Bill
+    else if (e.key === "Escape") {
+      e.preventDefault();
+      if (cart.length) {
+        holdBill();
+        document.getElementById("barcodeInput").focus();
+      }
+    }
+    // F1 = Resume Held Bill
+    else if (e.key === "F1") {
+      e.preventDefault();
+      if (heldBills.length) {
+        resumeBill(0);
+        document.getElementById("barcodeInput").focus();
+      } else {
+        alert("Koi Hold kiya hua bill nahi hai!");
+      }
+    }
+  });
 
   // ==================== BILL HISTORY, WHATSAPP & PROFESSIONAL PRINT ====================
   async function loadBills() {
