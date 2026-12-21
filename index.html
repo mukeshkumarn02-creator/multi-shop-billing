@@ -98,6 +98,7 @@
 <!-- ==================== AUTH SCREEN ==================== -->
 <div id="authScreen" class="auth-wrap">
   <div id="loginBox" class="auth-card">
+    <img id="loginShopLogo" src="" alt="Shop Logo" style="max-height:75px; max-width:160px; display:none; margin:0 auto 10px; object-fit:contain;">
     <h2 id="loginHeading">Shop ERP Login</h2>
     <div class="form-group"><label>Mobile Number</label><input type="text" id="loginMobile" placeholder="10-digit mobile number"></div>
     <div class="form-group"><label>Password</label><input type="password" id="loginPass" placeholder="Password"></div>
@@ -617,12 +618,23 @@
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzmTGoBC_Nxe_V7Ri6zBxe19uwb8Vg3mCivyuTyHXvzA5uy8Lp2JlX7jV2YfuX4m34Q/exec";
 
-  // Custom URL Branding (?shop=Swati-Electricals)
+  // Custom URL Branding (?shop=Swati-General-Store) + Login Page Cloud Logo
   const urlShop = new URLSearchParams(window.location.search).get("shop");
   if (urlShop) {
     const cleanShop = urlShop.replace(/[-_]/g, " ");
     document.title = cleanShop + " - Billing ERP";
     document.getElementById("loginHeading").innerText = cleanShop + " Login";
+    fetch(SCRIPT_URL, {
+      method: "POST", redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "getShopBranding", shopSlug: urlShop })
+    }).then(r => r.json()).then(d => {
+      if (d.status === "success" && d.logo) {
+        const lImg = document.getElementById("loginShopLogo");
+        lImg.src = d.logo;
+        lImg.style.display = "block";
+      }
+    }).catch(() => {});
   }
 
   // Category-Wise Dynamic Fields Config
@@ -746,6 +758,18 @@
     loadDashboard();
     loadProducts();
     renderHeldBills();
+
+    // Auto-Sync latest Cloud Logo & Address without needing logout/login
+    apiCall({ action: "getShopBranding", sheetId: session.sheetId }).then(d => {
+      if (d.status === "success") {
+        session.logo = d.logo || "";
+        session.address = d.address || "";
+        localStorage.setItem("erpSession", JSON.stringify(session));
+        const topImg = document.getElementById("topShopLogo");
+        if (session.logo) { topImg.src = session.logo; topImg.style.display = "block"; }
+        else { topImg.src = ""; topImg.style.display = "none"; }
+      }
+    }).catch(() => {});
   }
 
   function showTab(tabId, el) {
