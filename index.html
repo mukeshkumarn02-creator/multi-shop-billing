@@ -175,6 +175,9 @@
               <option value="Grocery">Grocery</option><option value="Electronics">Electronics</option><option value="Electrical">Electrical</option>
               <option value="Cloth Store">Cloth Store</option><option value="Hardware">Hardware</option><option value="Cement">Cement</option>
               <option value="Paint">Paint</option><option value="Book Store">Book Store</option>
+              <option value="Showroom">Showroom</option>
+              <option value="Car & Bike Repair Center">Car & Bike Repair Center</option>
+              <option value="Printing Press & Xerox / Flex">Printing Press & Xerox / Flex</option>
             </select>
           </div>
         </div>
@@ -223,7 +226,10 @@
           <span id="pageTitle" style="font-size:14px; color:#475569; font-weight:600;">📊 Owner Dashboard</span>
         </div>
       </div>
-      <div><span class="badge" id="topGstBadge">GST Enabled</span></div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <select id="catSwitcher" class="hidden" onchange="switchActiveCategory(this.value)" style="width:auto; padding:5px 10px; font-size:12.5px; font-weight:600; color:#1e293b; border-color:#cbd5e1;" title="Switch Active Business Category"></select>
+        <span class="badge" id="topGstBadge">GST Enabled</span>
+      </div>
     </div>
 
     <div class="page-body no-print">
@@ -320,6 +326,12 @@
                   <div class="form-group"><label>Paid Amount (₹)</label><input type="number" id="paidAmt" value="0" step="any" oninput="updateDue()"></div>
                 </div>
                 <div id="dueStatus" style="font-weight:bold; font-size:14px; margin-top:6px;"></div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                  <button type="button" class="btn btn-success btn-sm" onclick="setPayPreset('full')">&#10004; Full Paid</button>
+                  <button type="button" class="btn btn-warn btn-sm" onclick="setPayPreset('advance')">&#128176; Advance / Token</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="setPayPreset('udhaar')">&#128210; Full Udhaar</button>
+                </div>
+                <div id="posCatHint" style="font-size:11.5px; color:#475569; margin-top:6px;"></div>
               </div>
               <div class="summary-box">
                 <div class="summary-row"><span>Taxable Amount:</span><span id="sumTaxable">₹0.00</span></div>
@@ -743,8 +755,69 @@
     "Hardware":    { l1: "Brand", p1: "e.g. Taparia / Asian", l2: "Size / Spec", p2: "e.g. 4 inch", l3: "Godown / Rack", p3: "e.g. Rack-2" },
     "Cement":      { l1: "Brand", p1: "e.g. UltraTech / ACC", l2: "Grade (OPC/PPC)", p2: "e.g. PPC 43 Grade", l3: "Godown", p3: "e.g. Main Godown" },
     "Paint":       { l1: "Brand", p1: "e.g. Asian Paints", l2: "Shade Code", p2: "e.g. Ivory-102", l3: "Pack Size", p3: "e.g. 4 Ltr Bucket" },
-    "Book Store":  { l1: "Author", p1: "e.g. R.S. Aggarwal", l2: "Publisher", p2: "e.g. NCERT / S.Chand", l3: "ISBN / Class", p3: "e.g. Class 10" }
+    "Book Store":  { l1: "Author", p1: "e.g. R.S. Aggarwal", l2: "Publisher", p2: "e.g. NCERT / S.Chand", l3: "ISBN / Class", p3: "e.g. Class 10" },
+    "Showroom":    { l1: "Brand / Company", p1: "e.g. Honda / Hero / Samsung", l2: "Model / Variant", p2: "e.g. Activa 6G / 55\" TV", l3: "Chassis / Serial / Engine No", p3: "e.g. ME4JK / SN-101" },
+    "Car & Bike Repair Center": { l1: "Vehicle No / Brand", p1: "e.g. OD02AB1234 / Hero", l2: "Job / Service Type", p2: "e.g. Full Service / Oil Change", l3: "Mechanic / KM Reading", p3: "e.g. Ramesh / 18500 KM" },
+    "Printing Press & Xerox / Flex": { l1: "Print Type", p1: "e.g. Xerox / Flex Banner / Card", l2: "Size / Paper / GSM", p2: "e.g. A4 / 10x4 ft / 300 GSM", l3: "Job / Design Note", p3: "e.g. Colour / Urgent / Single Side" }
   };
+
+  function getActiveCategory() {
+    const allowed = (session && session.menuConfig && Array.isArray(session.menuConfig.allowedCategories) && session.menuConfig.allowedCategories.length)
+      ? session.menuConfig.allowedCategories
+      : [(session && session.category) || "Grocery"];
+    const saved = session && session.activeCategory;
+    return (saved && allowed.includes(saved)) ? saved : allowed[0];
+  }
+
+  function renderCategorySwitcher() {
+    const sel = document.getElementById("catSwitcher");
+    if (!sel || !session) return;
+    const allowed = (session.menuConfig && Array.isArray(session.menuConfig.allowedCategories) && session.menuConfig.allowedCategories.length)
+      ? session.menuConfig.allowedCategories
+      : [session.category || "Grocery"];
+    const active = getActiveCategory();
+    session.activeCategory = active;
+    if (allowed.length > 1) {
+      sel.innerHTML = allowed.map(c => `<option value="${esc(c)}"${c === active ? " selected" : ""}>${esc(c)}</option>`).join("");
+      sel.classList.remove("hidden");
+    } else {
+      sel.classList.add("hidden");
+    }
+    const metaEl = document.getElementById("sideShopMeta");
+    if (metaEl) metaEl.innerText = session.businessType + " • " + active;
+  }
+
+  function switchActiveCategory(cat) {
+    if (!session) return;
+    session.activeCategory = cat;
+    localStorage.setItem("erpSession", JSON.stringify(session));
+    applyCategoryUI();
+  }
+
+  function setPayPreset(mode) {
+    const totalTxt = (document.getElementById("sumGrand") || {}).innerText || "0";
+    const total = Number(totalTxt.replace(/[^0-9.\-]/g, "")) || 0;
+    const paidEl = document.getElementById("paidAmt");
+    if (!paidEl) return;
+    if (mode === "full") {
+      paidEl.value = total.toFixed(2);
+      updateDue();
+    } else if (mode === "udhaar") {
+      paidEl.value = "0";
+      updateDue();
+      const cn = document.getElementById("custName");
+      if (cn && !cn.value.trim()) cn.focus();
+    } else if (mode === "advance") {
+      const adv = prompt("Advance / Token Amount (₹) daalein (Bill Total: ₹" + total.toFixed(2) + "):", "");
+      if (adv === null) return;
+      const num = Number(adv);
+      if (isNaN(num) || num < 0) return alert("Sahi amount daalein!");
+      paidEl.value = num.toFixed(2);
+      updateDue();
+      const cn = document.getElementById("custName");
+      if (cn && !cn.value.trim()) cn.focus();
+    }
+  }
 
   let session = JSON.parse(localStorage.getItem("erpSession")) || null;
   let heldBills = JSON.parse(localStorage.getItem("erpHeldBills")) || [];
@@ -819,7 +892,8 @@
   }
 
   function applyCategoryUI() {
-    const cfg = CATEGORY_FIELDS[session.category] || { l1: "Brand", p1: "Brand", l2: "Warranty / Spec", p2: "Optional", l3: "Serial / Model", p3: "Optional" };
+    const activeCat = getActiveCategory();
+    const cfg = CATEGORY_FIELDS[activeCat] || { l1: "Brand", p1: "Brand", l2: "Warranty / Spec", p2: "Optional", l3: "Serial / Model", p3: "Optional" };
     document.getElementById("lblExtra1").innerText = cfg.l1;
     document.getElementById("pExtra1").placeholder = cfg.p1;
     document.getElementById("lblExtra2").innerText = cfg.l2;
@@ -828,6 +902,16 @@
     document.getElementById("pExtra3").placeholder = cfg.p3;
     document.getElementById("thExtra1").innerText = cfg.l1;
     document.getElementById("thExtra2").innerText = cfg.l2;
+    renderCategorySwitcher();
+    const hint = document.getElementById("posCatHint");
+    if (hint) {
+      const hints = {
+        "Showroom": "Showroom Mode: Booking Advance / Token aur Udhaar balance automatically Parties Khata me save hota hai.",
+        "Car & Bike Repair Center": "Repair Center Mode: Advance / Part-Payment aur Udhaar balance Customer Khata me auto track hota hai.",
+        "Printing Press & Xerox / Flex": "Printing Press / Flex Mode: Design/Banner Advance aur Pending Balance Customer Khata me auto save hota hai."
+      };
+      hint.innerText = hints[activeCat] || "";
+    }
   }
 
   function initApp() {
@@ -2121,6 +2205,7 @@
       if (d && d.status === "success") {
         session.menuConfig = d.config || null;
         localStorage.setItem(key, JSON.stringify(session.menuConfig));
+        applyCategoryUI();
         renderMenu();
       }
     }).catch(() => {});
