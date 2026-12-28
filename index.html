@@ -602,7 +602,7 @@
                 <option value="Delivered">Delivered</option>
                 <option value="Cancelled">Cancelled</option>
               </select>
-              <button class="btn btn-warn btn-sm" onclick="printBookingsRegister()">&#128424; Print Register</button>
+              <button class="btn btn-warn btn-sm" id="bkPrintRegBtn" onclick="printBookingsRegister()">&#128424; Print Register</button>
               <button class="btn btn-sm" onclick="loadBookings(true)">&#128260; Refresh</button>
             </div>
           </div>
@@ -2411,6 +2411,7 @@
         localStorage.setItem(key, JSON.stringify(session.menuConfig));
         applyCategoryUI();
         renderMenu();
+        if (typeof renderBookings === "function") renderBookings();
       }
     }).catch(() => {});
   }
@@ -2857,8 +2858,15 @@
     box.classList.remove("hidden");
   }
 
+  function bkPerm(key) {
+    const bp = session && session.menuConfig && session.menuConfig.bkPermissions;
+    return !bp || bp[key] !== false;
+  }
+
   function renderBookings() {
     updateDashboardBookingAlert();
+    const regBtn = document.getElementById("bkPrintRegBtn");
+    if (regBtn) regBtn.classList.toggle("hidden", !bkPerm("print"));
     const body = document.getElementById("bkBody");
     if (!body) return;
     const q = ((document.getElementById("bkSearch") || {}).value || "").trim().toLowerCase();
@@ -2886,6 +2894,8 @@
       const t = Number(b.totalAmt) || 0, a = Number(b.advanceAmt) || 0, bal = Number(b.balanceAmt) || (t - a);
       const col = b.status === "Delivered" ? "#16a34a" : (b.status === "Cancelled" ? "#dc2626" : (b.status === "Ready" ? "#0284c7" : "#d97706"));
       const isClosed = (b.status === "Delivered" || b.status === "Cancelled");
+      const canSettle = bkPerm("settle"), canPrint = bkPerm("print"), canWA = bkPerm("wa");
+      const canCancel = bkPerm("cancel"), canEdit = bkPerm("edit"), canDel = bkPerm("del");
       return `<tr>
         <td><strong>${id}</strong><br><small style="color:#64748b;">${esc(b.date || "")}</small></td>
         <td><strong>${esc(b.custName)}</strong><br><small>${esc(b.custMobile)}</small></td>
@@ -2893,12 +2903,12 @@
         <td>Total: <strong>₹${t.toFixed(2)}</strong><br><span style="color:#16a34a;">Paid/Adv: ₹${a.toFixed(2)}</span><br><span style="color:#dc2626; font-weight:700;">Bal: ₹${bal.toFixed(2)}</span></td>
         <td>${b.deliveryDate ? "Del: <strong>" + esc(formatShortDate(b.deliveryDate)) + "</strong><br>" : ""}<span style="font-weight:700; color:${col};">${esc(b.status)}</span></td>
         <td>
-          ${!isClosed && bal > 0 ? `<button class="btn btn-success btn-sm" onclick="openSettleBooking('${id}')">&#10004; Settle</button>` : ""}
-          ${b.status === "Delivered" ? `<button class="btn btn-sm" onclick="printFinalBookingBill('${id}')">&#129534; Final Bill</button>` : (b.status !== "Cancelled" ? `<button class="btn btn-sm" style="background:#475569;" onclick="printBookingSlip('${id}')">&#127903; Token</button>` : "")}
-          <button class="btn btn-wa btn-sm" onclick="sendBookingWA('${id}')">&#128242; WA</button>
-          ${!isClosed ? `<button class="btn btn-danger btn-sm" onclick="openCancelBooking('${id}')">&#10006; Cancel</button>` : ""}
-          <button class="btn btn-warn btn-sm" onclick="editBooking('${id}')">Edit</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteBooking('${id}')">Del</button>
+          ${canSettle && !isClosed && bal > 0 ? `<button class="btn btn-success btn-sm" onclick="openSettleBooking('${id}')">&#10004; Settle</button>` : ""}
+          ${canPrint && b.status === "Delivered" ? `<button class="btn btn-sm" onclick="printFinalBookingBill('${id}')">&#129534; Final Bill</button>` : (canPrint && b.status !== "Cancelled" ? `<button class="btn btn-sm" style="background:#475569;" onclick="printBookingSlip('${id}')">&#127903; Token</button>` : "")}
+          ${canWA ? `<button class="btn btn-wa btn-sm" onclick="sendBookingWA('${id}')">&#128242; WA</button>` : ""}
+          ${canCancel && !isClosed ? `<button class="btn btn-danger btn-sm" onclick="openCancelBooking('${id}')">&#10006; Cancel</button>` : ""}
+          ${canEdit ? `<button class="btn btn-warn btn-sm" onclick="editBooking('${id}')">Edit</button>` : ""}
+          ${canDel ? `<button class="btn btn-danger btn-sm" onclick="deleteBooking('${id}')">Del</button>` : ""}
         </td></tr>`;
     }).join("");
   }
