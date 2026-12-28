@@ -129,9 +129,62 @@
     .adm-row input[type=text] { flex: 1; padding: 6px 8px; }
     .adm-row input[type=checkbox] { width: 18px; height: 18px; flex: none; }
     .adm-row.off { opacity: .55; }
+
+    /* Centered Custom Modal Popup (replaces ugly browser alert/prompt) */
+    #uiModalBackdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(2px); z-index: 9999;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    #uiModalBox {
+      background: #ffffff; width: 100%; max-width: 400px;
+      border-radius: 14px; box-shadow: 0 22px 50px rgba(15, 23, 42, 0.28);
+      padding: 22px 24px 18px; border: 1px solid #e2e8f0;
+      animation: uiPop .16s ease-out;
+    }
+    @keyframes uiPop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    #uiModalTitle { margin: 0 0 8px; font-size: 16px; color: var(--dark); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    #uiModalMsg { font-size: 13.5px; color: #334155; line-height: 1.5; white-space: pre-wrap; margin-bottom: 14px; }
+    #uiModalInput { margin-bottom: 14px; padding: 10px 12px; font-size: 15px; border: 1.5px solid #cbd5e1; border-radius: 8px; }
+    #uiModalInput:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,115,232,0.15); }
+    .ui-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .ui-modal-actions .btn { width: auto; min-width: 84px; padding: 8px 18px; margin: 0; font-size: 13.5px; }
   </style>
 </head>
 <body>
+
+<div id="uiModalBackdrop" class="hidden" role="dialog" aria-modal="true">
+  <div id="uiModalBox">
+    <h3 id="uiModalTitle">Multi-Shop Billing ERP</h3>
+    <div id="uiModalMsg"></div>
+    <input type="text" id="uiModalInput" class="hidden" autocomplete="off">
+    <div class="ui-modal-actions">
+      <button type="button" class="btn hidden" id="uiModalCancel" style="background:#64748b;">Cancel</button>
+      <button type="button" class="btn" id="uiModalOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="bkSettleBackdrop" class="hidden" role="dialog" aria-modal="true" style="position:fixed; inset:0; background:rgba(15,23,42,0.5); backdrop-filter:blur(2px); z-index:9998; display:flex; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; width:100%; max-width:440px; border-radius:14px; box-shadow:0 22px 50px rgba(15,23,42,0.28); padding:22px 24px; border:1px solid #e2e8f0;">
+    <h3 style="margin:0 0 10px; color:#1e293b;">&#10004; Work Complete / Baki Paisa Settle</h3>
+    <div id="bkSettleInfo" style="font-size:13px; background:#f8fafc; border:1px solid #e2e8f0; padding:10px 12px; border-radius:8px; margin-bottom:12px;"></div>
+    <input type="hidden" id="bkSettleId">
+    <div class="grid-2">
+      <div class="form-group"><label>Abhi Received Amount (&#8377;)</label><input type="number" id="bkSettlePay" step="any" oninput="updateSettlePreview()"></div>
+      <div class="form-group"><label>Payment Mode</label><select id="bkSettleMode"><option value="Cash">Cash</option><option value="UPI">UPI / Online</option><option value="Bank">Bank Transfer</option></select></div>
+    </div>
+    <label style="display:flex; align-items:center; gap:8px; font-weight:500; font-size:13px; background:#fffbeb; border:1px solid #fcd34d; padding:8px 10px; border-radius:6px; cursor:pointer; margin-bottom:10px;">
+      <input type="checkbox" id="bkSettleToKhata" style="width:16px; height:16px; flex:none;" onchange="updateSettlePreview()">
+      <span>Baki bacha amount Customer ke <strong>Udhaar Khata</strong> me adjust karein</span>
+    </label>
+    <div id="bkSettlePreview" style="font-size:13px; font-weight:700; margin-bottom:12px;"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn" style="width:auto; background:#64748b; margin:0; padding:8px 16px;" onclick="closeSettleModal()">Cancel</button>
+      <button type="button" class="btn btn-success" id="bkSettleBtn" style="width:auto; margin:0; padding:8px 18px;" onclick="confirmSettleBooking()">&#10004; Save Settlement</button>
+    </div>
+  </div>
+</div>
 
 <!-- ==================== AUTH SCREEN ==================== -->
 <div id="authScreen" class="auth-wrap">
@@ -458,6 +511,67 @@
               </tr>
             </thead>
             <tbody id="prodListBody"><tr><td colspan="8" style="text-align:center;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB: ADVANCE & BOOKINGS (FLEX / XEROX / SHOWROOM / REPAIR / BOOK) -->
+      <div id="bookingsTab" class="hidden">
+        <div class="grid-3" style="margin-bottom:15px;">
+          <div class="stat-card"><small>Total Bookings</small><h3 id="bkStatCount" style="color:#1a73e8;">0</h3></div>
+          <div class="stat-card"><small>Total Advance Received</small><h3 id="bkStatAdv" style="color:#16a34a;">&#8377;0.00</h3></div>
+          <div class="stat-card"><small>Total Pending Balance</small><h3 id="bkStatBal" style="color:#dc2626;">&#8377;0.00</h3></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">&#128203; New Advance / Booking Order</h3>
+          <input type="hidden" id="bkEditId">
+          <div class="grid-4">
+            <div class="form-group"><label>Customer Name *</label><input type="text" id="bkCustName" list="custNameList" placeholder="Type / Auto-fill" oninput="autoFillBkByName()"></div>
+            <div class="form-group"><label>Customer Mobile *</label><input type="text" id="bkCustMobile" list="custMobileList" placeholder="10-digit Mobile" oninput="autoFillBkByMobile()"></div>
+            <div class="form-group"><label>Category / Work Type</label><input type="text" id="bkCategory" placeholder="e.g. Flex / Xerox / Book / Repair"></div>
+            <div class="form-group"><label>Delivery Date</label><input type="date" id="bkDelivery"></div>
+          </div>
+          <div class="form-group"><label>Job / Order Details *</label><input type="text" id="bkDetails" placeholder="e.g. 10x4 ft Flex Banner / 500 Xerox Copies / Class 10 Book Set / Activa Service"></div>
+          <div class="grid-4" style="align-items:end;">
+            <div class="form-group"><label>Total Amount (&#8377;) *</label><input type="number" id="bkTotal" value="0" step="any" oninput="calcBookingBal()"></div>
+            <div class="form-group"><label>Advance Paid (&#8377;)</label><input type="number" id="bkAdvance" value="0" step="any" oninput="calcBookingBal()"></div>
+            <div class="form-group"><label>Pending Balance (&#8377;)</label><input type="text" id="bkBalance" value="0.00" readonly style="background:#f8fafc; font-weight:700; color:#dc2626;"></div>
+            <div class="form-group"><label>Status</label>
+              <select id="bkStatus">
+                <option value="Booked">Booked / Advance</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Ready">Ready for Delivery</option>
+                <option value="Delivered">Delivered / Completed</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-4" style="align-items:end;">
+            <div class="form-group"><label>Payment Mode</label><select id="bkMode"><option value="Cash">Cash</option><option value="UPI">UPI / Online</option><option value="Bank">Bank Transfer</option></select></div>
+            <div style="grid-column: span 3; display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <button class="btn btn-success" style="max-width:210px; margin:0;" id="bkSaveBtn" onclick="saveBookingForm()">&#10004; Save Booking / Advance</button>
+              <button class="btn" style="max-width:120px; margin:0; background:#64748b;" onclick="clearBookingForm()">Clear</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h3 style="margin:0;">Bookings & Advance Register</h3>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="bkSearch" placeholder="Search Name / Mobile / Job..." style="width:200px; padding:6px 8px; font-size:12.5px;" oninput="renderBookings()">
+              <select id="bkFilter" style="width:auto; padding:6px 8px; font-size:12.5px;" onchange="renderBookings()">
+                <option value="all">All Status</option>
+                <option value="Booked">Booked / Advance</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Ready">Ready</option>
+                <option value="Delivered">Delivered</option>
+              </select>
+              <button class="btn btn-warn btn-sm" onclick="printBookingsRegister()">&#128424; Print Register</button>
+              <button class="btn btn-sm" onclick="loadBookings(true)">&#128260; Refresh</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>ID / Date</th><th>Customer & Mobile</th><th>Category / Job Details</th><th>Total / Advance / Bal</th><th>Delivery / Status</th><th style="width:220px;">Action</th></tr></thead>
+            <tbody id="bkBody"><tr><td colspan="6" style="text-align:center; color:#94a3b8;">Koi booking nahi hai</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -794,7 +908,57 @@
     applyCategoryUI();
   }
 
-  function setPayPreset(mode) {
+  // ==================== CENTERED CUSTOM MODAL POPUP ====================
+  const _uiQueue = [];
+  let _uiBusy = false;
+  function _runUiModal(opts) {
+    return new Promise(resolve => {
+      _uiQueue.push({ opts, resolve });
+      _nextUiModal();
+    });
+  }
+  function _nextUiModal() {
+    if (_uiBusy || !_uiQueue.length) return;
+    _uiBusy = true;
+    const { opts, resolve } = _uiQueue.shift();
+    const bd = document.getElementById("uiModalBackdrop");
+    const tEl = document.getElementById("uiModalTitle");
+    const mEl = document.getElementById("uiModalMsg");
+    const iEl = document.getElementById("uiModalInput");
+    const okBtn = document.getElementById("uiModalOk");
+    const cBtn = document.getElementById("uiModalCancel");
+    tEl.innerText = opts.title || "Multi-Shop Billing ERP";
+    mEl.innerText = String(opts.message == null ? "" : opts.message);
+    if (opts.type === "prompt") {
+      iEl.classList.remove("hidden");
+      iEl.value = opts.defaultValue != null ? String(opts.defaultValue) : "";
+    } else {
+      iEl.classList.add("hidden");
+    }
+    if (opts.type === "alert") cBtn.classList.add("hidden");
+    else cBtn.classList.remove("hidden");
+    okBtn.innerText = opts.okText || "OK";
+    bd.classList.remove("hidden");
+    const finish = (val) => {
+      bd.classList.add("hidden");
+      okBtn.onclick = null; cBtn.onclick = null; iEl.onkeydown = null; bd.onkeydown = null;
+      _uiBusy = false;
+      resolve(val);
+      _nextUiModal();
+    };
+    okBtn.onclick = () => finish(opts.type === "prompt" ? iEl.value : true);
+    cBtn.onclick = () => finish(opts.type === "prompt" ? null : false);
+    iEl.onkeydown = (e) => {
+      if (e.key === "Enter") { e.preventDefault(); okBtn.click(); }
+      if (e.key === "Escape") { e.preventDefault(); cBtn.click(); }
+    };
+    setTimeout(() => { if (opts.type === "prompt") { iEl.focus(); iEl.select(); } else okBtn.focus(); }, 20);
+  }
+  function uiAlert(msg, title) { return _runUiModal({ type: "alert", message: msg, title: title || "Multi-Shop Billing ERP" }); }
+  function uiPrompt(msg, defVal, title) { return _runUiModal({ type: "prompt", message: msg, defaultValue: defVal, title: title || "Enter Value" }); }
+  window.alert = (msg) => { uiAlert(msg); };
+
+  async function setPayPreset(mode) {
     const totalTxt = (document.getElementById("sumGrand") || {}).innerText || "0";
     const total = Number(totalTxt.replace(/[^0-9.\-]/g, "")) || 0;
     const paidEl = document.getElementById("paidAmt");
@@ -808,10 +972,10 @@
       const cn = document.getElementById("custName");
       if (cn && !cn.value.trim()) cn.focus();
     } else if (mode === "advance") {
-      const adv = prompt("Advance / Token Amount (₹) daalein (Bill Total: ₹" + total.toFixed(2) + "):", "");
+      const adv = await uiPrompt("Advance / Token Amount (₹) daalein\n(Bill Total: ₹" + total.toFixed(2) + ")", "", "Advance / Token Payment");
       if (adv === null) return;
       const num = Number(adv);
-      if (isNaN(num) || num < 0) return alert("Sahi amount daalein!");
+      if (isNaN(num) || num < 0) { uiAlert("Sahi amount daalein!"); return; }
       paidEl.value = num.toFixed(2);
       updateDue();
       const cn = document.getElementById("custName");
@@ -938,6 +1102,7 @@
     loadDashboard();
     loadProducts();
     loadCustomers();
+    loadBookings();
     renderHeldBills();
 
     // Auto-Sync latest Cloud Logo & Address
@@ -955,7 +1120,7 @@
 
   function showTab(tabId, el) {
     if (!isTabAllowed(tabId)) return;
-    ["dashTab", "billingTab", "customersTab", "historyTab", "purchaseTab", "productsTab", "returnTab", "khataTab", "cashbookTab", "gstTab", "stockReportTab", "importTab", "reportsTab", "profileTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
+    ["dashTab", "billingTab", "bookingsTab", "customersTab", "historyTab", "purchaseTab", "productsTab", "returnTab", "khataTab", "cashbookTab", "gstTab", "stockReportTab", "importTab", "reportsTab", "profileTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
     document.getElementById(tabId).classList.remove("hidden");
     currentTab = tabId;
     document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
@@ -964,6 +1129,7 @@
     if (tabId === "dashTab") loadDashboard();
     if (tabId === "billingTab") setTimeout(() => document.getElementById("barcodeInput").focus(), 100);
     if (tabId === "historyTab") loadBills();
+    if (tabId === "bookingsTab") { const bc = document.getElementById("bkCategory"); if (bc && !bc.value) bc.value = getActiveCategory(); loadBookings(); renderBookings(); }
     if (tabId === "customersTab") { loadCustomers(); renderCustomers(); }
     if (tabId === "khataTab") loadKhata();
     if (tabId === "cashbookTab") loadCashbook();
@@ -2102,6 +2268,7 @@
     { id: "dashTab", icon: "\u{1F4CA}", label: "Owner Dashboard" },
     { id: "g_sales", icon: "\u{1F9FE}", label: "Sales", children: [
       { id: "billingTab", icon: "\u{1F9FE}", label: "New Bill (POS)" },
+      { id: "bookingsTab", icon: "\u{1F4CB}", label: "Advance & Bookings" },
       { id: "customersTab", icon: "\u{1F465}", label: "Customers" },
       { id: "historyTab", icon: "\u{1F4DC}", label: "Bill History & WA" },
       { id: "returnTab", icon: "\u{1F504}", label: "Sales Return" } ] },
@@ -2529,6 +2696,340 @@
     document.getElementById("custName").value = c.name;
     document.getElementById("custMobile").value = c.mobile;
     gotoTab("billingTab");
+  }
+
+  // ==================== ADVANCE & BOOKINGS MANAGEMENT ====================
+  let bookingsList = [];
+  function bkStorageKey() { return "erpBookings_" + (session ? session.sheetId : ""); }
+
+  function autoFillBkByMobile() {
+    const mob = (document.getElementById("bkCustMobile").value || "").trim();
+    if (!mob) return;
+    const match = customersList.find(c => String(c.mobile).trim() === mob);
+    if (match) document.getElementById("bkCustName").value = match.name;
+  }
+  function autoFillBkByName() {
+    const nm = (document.getElementById("bkCustName").value || "").trim().toLowerCase();
+    if (!nm) return;
+    const match = customersList.find(c => String(c.name).trim().toLowerCase() === nm);
+    if (match && match.mobile) document.getElementById("bkCustMobile").value = match.mobile;
+  }
+  function calcBookingBal() {
+    const t = Number(document.getElementById("bkTotal").value) || 0;
+    const a = Number(document.getElementById("bkAdvance").value) || 0;
+    document.getElementById("bkBalance").value = (t - a).toFixed(2);
+  }
+  function clearBookingForm() {
+    document.getElementById("bkEditId").value = "";
+    document.getElementById("bkCustName").value = "";
+    document.getElementById("bkCustMobile").value = "";
+    document.getElementById("bkCategory").value = getActiveCategory();
+    document.getElementById("bkDelivery").value = "";
+    document.getElementById("bkDetails").value = "";
+    document.getElementById("bkTotal").value = "0";
+    document.getElementById("bkAdvance").value = "0";
+    document.getElementById("bkBalance").value = "0.00";
+    document.getElementById("bkStatus").value = "Booked";
+    document.getElementById("bkMode").value = "Cash";
+    document.getElementById("bkSaveBtn").innerText = "✔ Save Booking / Advance";
+  }
+
+  async function loadBookings(showErr) {
+    if (!session) return;
+    try {
+      const cached = JSON.parse(localStorage.getItem(bkStorageKey()) || "[]");
+      if (Array.isArray(cached) && cached.length && !bookingsList.length) {
+        bookingsList = cached; renderBookings();
+      }
+    } catch (e) {}
+    try {
+      const d = await apiCall({ action: "getBookings", sheetId: session.sheetId });
+      if (d && d.status === "success" && Array.isArray(d.bookings)) {
+        bookingsList = d.bookings;
+        localStorage.setItem(bkStorageKey(), JSON.stringify(bookingsList));
+        renderBookings();
+      }
+    } catch (e) { if (showErr) alert("Bookings load error: " + e.message); }
+  }
+
+  function renderBookings() {
+    const body = document.getElementById("bkBody");
+    if (!body) return;
+    const q = ((document.getElementById("bkSearch") || {}).value || "").trim().toLowerCase();
+    const st = ((document.getElementById("bkFilter") || {}).value || "all");
+    let totAdv = 0, totBal = 0;
+    bookingsList.forEach(b => {
+      totAdv += Number(b.advanceAmt) || 0;
+      if (b.status !== "Delivered") totBal += Number(b.balanceAmt) || 0;
+    });
+    const cEl = document.getElementById("bkStatCount"); if (cEl) cEl.innerText = bookingsList.length;
+    const aEl = document.getElementById("bkStatAdv"); if (aEl) aEl.innerText = "₹" + totAdv.toFixed(2);
+    const bEl = document.getElementById("bkStatBal"); if (bEl) bEl.innerText = "₹" + totBal.toFixed(2);
+
+    const list = bookingsList.filter(b => {
+      if (st !== "all" && b.status !== st) return false;
+      if (q && !(b.custName + " " + b.custMobile + " " + b.details + " " + b.category + " " + b.id).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (!list.length) {
+      body.innerHTML = "<tr><td colspan='6' style='text-align:center; color:#94a3b8;'>Koi booking / advance order nahi mila</td></tr>";
+      return;
+    }
+    body.innerHTML = list.map(b => {
+      const id = esc(b.id);
+      const t = Number(b.totalAmt) || 0, a = Number(b.advanceAmt) || 0, bal = Number(b.balanceAmt) || (t - a);
+      const col = b.status === "Delivered" ? "#16a34a" : (b.status === "Ready" ? "#0284c7" : "#d97706");
+      return `<tr>
+        <td><strong>${id}</strong><br><small style="color:#64748b;">${esc(b.date || "")}</small></td>
+        <td><strong>${esc(b.custName)}</strong><br><small>${esc(b.custMobile)}</small></td>
+        <td><span class="badge">${esc(b.category || "-")}</span><div style="margin-top:4px; font-size:12.5px;">${esc(b.details)}</div></td>
+        <td>Total: <strong>₹${t.toFixed(2)}</strong><br><span style="color:#16a34a;">Adv: ₹${a.toFixed(2)}</span><br><span style="color:#dc2626; font-weight:700;">Bal: ₹${bal.toFixed(2)}</span></td>
+        <td>${b.deliveryDate ? "Del: <strong>" + esc(b.deliveryDate) + "</strong><br>" : ""}<span style="font-weight:700; color:${col};">${esc(b.status)}</span></td>
+        <td>
+          ${bal > 0 && b.status !== "Delivered" ? `<button class="btn btn-success btn-sm" onclick="openSettleBooking('${id}')">&#10004; Settle</button>` : ""}
+          <button class="btn btn-sm" style="background:#475569;" onclick="printBookingSlip('${id}')">&#128424; Slip</button>
+          <button class="btn btn-sm" onclick="billFromBooking('${id}')">Bill</button>
+          <button class="btn btn-warn btn-sm" onclick="editBooking('${id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBooking('${id}')">Del</button>
+        </td></tr>`;
+    }).join("");
+  }
+
+  async function saveBookingForm() {
+    const id = document.getElementById("bkEditId").value.trim();
+    const custName = document.getElementById("bkCustName").value.trim();
+    const custMobile = document.getElementById("bkCustMobile").value.trim();
+    const category = document.getElementById("bkCategory").value.trim() || getActiveCategory();
+    const deliveryDate = document.getElementById("bkDelivery").value;
+    const details = document.getElementById("bkDetails").value.trim();
+    const totalAmt = Number(document.getElementById("bkTotal").value) || 0;
+    const advanceAmt = Number(document.getElementById("bkAdvance").value) || 0;
+    const balanceAmt = Number((totalAmt - advanceAmt).toFixed(2));
+    const status = document.getElementById("bkStatus").value;
+    const payMode = document.getElementById("bkMode").value;
+    if (!custName || !custMobile || !details) return alert("Customer Name, Mobile aur Job/Order Details zaroori hai!");
+    const btn = document.getElementById("bkSaveBtn");
+    btn.disabled = true; btn.innerText = "Saving...";
+    try {
+      const res = await apiCall({ action: "saveBooking", sheetId: session.sheetId, id, custName, custMobile, category, details, totalAmt, advanceAmt, payMode, deliveryDate, status });
+      const finalId = (res && res.id) || id || ("BKG-" + Date.now().toString().slice(-6));
+      if (!id && advanceAmt > 0) {
+        apiCall({
+          action: "addCashEntry", sheetId: session.sheetId,
+          entryType: "In", mode: payMode,
+          particulars: "Advance " + finalId + " - " + custName + " (" + details + ")",
+          amount: advanceAmt
+        }).catch(() => {});
+      }
+      const rec = { id: finalId, date: new Date().toLocaleDateString("en-IN"), custName, custMobile, category, details, totalAmt, advanceAmt, balanceAmt, payMode, deliveryDate, status };
+      const idx = bookingsList.findIndex(x => String(x.id) === String(finalId));
+      if (idx >= 0) bookingsList[idx] = rec; else bookingsList.unshift(rec);
+      localStorage.setItem(bkStorageKey(), JSON.stringify(bookingsList));
+      renderBookings(); clearBookingForm();
+      alert((res && res.status === "success") ? res.message : "Booking local device par save ho gayi! (Cloud sync ke liye Apps Script update deploy karein)");
+    } catch (e) { alert("Error: " + e.message); }
+    btn.disabled = false; btn.innerText = "✔ Save Booking / Advance";
+  }
+
+  function editBooking(id) {
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b) return;
+    document.getElementById("bkEditId").value = b.id;
+    document.getElementById("bkCustName").value = b.custName;
+    document.getElementById("bkCustMobile").value = b.custMobile;
+    document.getElementById("bkCategory").value = b.category || "";
+    document.getElementById("bkDelivery").value = b.deliveryDate || "";
+    document.getElementById("bkDetails").value = b.details || "";
+    document.getElementById("bkTotal").value = b.totalAmt || 0;
+    document.getElementById("bkAdvance").value = b.advanceAmt || 0;
+    document.getElementById("bkBalance").value = (Number(b.totalAmt || 0) - Number(b.advanceAmt || 0)).toFixed(2);
+    document.getElementById("bkStatus").value = b.status || "Booked";
+    document.getElementById("bkMode").value = b.payMode || "Cash";
+    document.getElementById("bkSaveBtn").innerText = "✔ Update Booking";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function deleteBooking(id) {
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b || !confirm("Booking '" + b.id + "' (" + b.custName + ") delete karein?")) return;
+    try { await apiCall({ action: "deleteBooking", sheetId: session.sheetId, id }); } catch (e) {}
+    bookingsList = bookingsList.filter(x => String(x.id) !== String(id));
+    localStorage.setItem(bkStorageKey(), JSON.stringify(bookingsList));
+    renderBookings();
+  }
+
+  function billFromBooking(id) {
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b) return;
+    document.getElementById("custName").value = b.custName;
+    document.getElementById("custMobile").value = b.custMobile;
+    document.getElementById("paidAmt").value = Number(b.advanceAmt || 0).toFixed(2);
+    gotoTab("billingTab");
+    setTimeout(updateDue, 100);
+  }
+
+  function openSettleBooking(id) {
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b) return;
+    const t = Number(b.totalAmt) || 0, a = Number(b.advanceAmt) || 0, bal = Math.max(0, Number((t - a).toFixed(2)));
+    document.getElementById("bkSettleId").value = b.id;
+    document.getElementById("bkSettleInfo").innerHTML =
+      `<strong>${esc(b.custName)}</strong> (${esc(b.custMobile)})<br>` +
+      `<span style="color:#475569;">Kaam: ${esc(b.details)}</span><br>` +
+      `Total: <strong>₹${t.toFixed(2)}</strong> &nbsp;|&nbsp; Already Advance: <strong style="color:#16a34a;">₹${a.toFixed(2)}</strong> &nbsp;|&nbsp; Baki: <strong style="color:#dc2626;">₹${bal.toFixed(2)}</strong>`;
+    document.getElementById("bkSettlePay").value = bal.toFixed(2);
+    document.getElementById("bkSettleToKhata").checked = false;
+    updateSettlePreview();
+    document.getElementById("bkSettleBackdrop").classList.remove("hidden");
+    setTimeout(() => { const el = document.getElementById("bkSettlePay"); el.focus(); el.select(); }, 30);
+  }
+  function closeSettleModal() { document.getElementById("bkSettleBackdrop").classList.add("hidden"); }
+  function updateSettlePreview() {
+    const b = bookingsList.find(x => String(x.id) === String(document.getElementById("bkSettleId").value));
+    if (!b) return;
+    const bal = Math.max(0, Number(((Number(b.totalAmt) || 0) - (Number(b.advanceAmt) || 0)).toFixed(2)));
+    const pay = Math.max(0, Number(document.getElementById("bkSettlePay").value) || 0);
+    const rem = Number((bal - pay).toFixed(2));
+    const toKhata = document.getElementById("bkSettleToKhata").checked;
+    const pv = document.getElementById("bkSettlePreview");
+    if (rem <= 0) pv.innerHTML = `<span style="color:#16a34a;">Poora hisaab clear! Status "Delivered" ho jayega.</span>`;
+    else if (toKhata) pv.innerHTML = `<span style="color:#d97706;">Baki ₹${rem.toFixed(2)} Customer Udhaar Khata me transfer hoga aur booking "Delivered" mark hogi.</span>`;
+    else pv.innerHTML = `<span style="color:#dc2626;">Baki ₹${rem.toFixed(2)} abhi bhi Booking Balance me pending rahega.</span>`;
+  }
+  async function confirmSettleBooking() {
+    const id = document.getElementById("bkSettleId").value;
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b) return;
+    const t = Number(b.totalAmt) || 0, oldAdv = Number(b.advanceAmt) || 0;
+    const payNow = Math.max(0, Number(document.getElementById("bkSettlePay").value) || 0);
+    const mode = document.getElementById("bkSettleMode").value;
+    const toKhata = document.getElementById("bkSettleToKhata").checked;
+    const newAdv = Number((oldAdv + payNow).toFixed(2));
+    const rem = Number((t - newAdv).toFixed(2));
+    const finalStatus = (rem <= 0 || toKhata) ? "Delivered" : (b.status === "Booked" ? "In Progress" : b.status);
+    const finalBal = toKhata ? 0 : Math.max(0, rem);
+    const btn = document.getElementById("bkSettleBtn");
+    btn.disabled = true; btn.innerText = "Saving...";
+    try {
+      await apiCall({
+        action: "saveBooking", sheetId: session.sheetId, id: b.id,
+        custName: b.custName, custMobile: b.custMobile, category: b.category, details: b.details,
+        totalAmt: t, advanceAmt: toKhata ? t : newAdv, payMode: mode, deliveryDate: b.deliveryDate, status: finalStatus
+      });
+      if (payNow > 0) {
+        apiCall({
+          action: "addCashEntry", sheetId: session.sheetId,
+          entryType: "In", mode,
+          particulars: "Booking Settlement " + b.id + " - " + b.custName + " (" + b.details + ")",
+          amount: payNow
+        }).catch(() => {});
+      }
+      if (toKhata && rem > 0) {
+        apiCall({
+          action: "khataPayment", sheetId: session.sheetId,
+          partyName: b.custName, mobile: b.custMobile,
+          payType: "Pay", mode: "Cash", amount: rem,
+          remarks: "Booking " + b.id + " Udhaar (" + b.details + ")"
+        }).catch(() => {});
+      }
+      b.advanceAmt = toKhata ? t : newAdv;
+      b.balanceAmt = finalBal;
+      b.status = finalStatus;
+      localStorage.setItem(bkStorageKey(), JSON.stringify(bookingsList));
+      closeSettleModal();
+      renderBookings();
+      uiAlert(toKhata && rem > 0
+        ? `Settlement complete! Received: ₹${payNow.toFixed(2)} | Udhaar Khata me transfer: ₹${rem.toFixed(2)}`
+        : `Settlement complete! Received: ₹${payNow.toFixed(2)} | Pending: ₹${finalBal.toFixed(2)}`);
+    } catch (e) { uiAlert("Error: " + e.message); }
+    btn.disabled = false; btn.innerText = "✔ Save Settlement";
+  }
+
+  function printBookingsRegister() {
+    const q = ((document.getElementById("bkSearch") || {}).value || "").trim().toLowerCase();
+    const st = ((document.getElementById("bkFilter") || {}).value || "all");
+    const list = bookingsList.filter(b => {
+      if (st !== "all" && b.status !== st) return false;
+      if (q && !(b.custName + " " + b.custMobile + " " + b.details + " " + b.category + " " + b.id).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (!list.length) return uiAlert("Print karne ke liye koi booking entry nahi hai!");
+    let totT = 0, totA = 0, totB = 0;
+    const rowsHtml = list.map((b, i) => {
+      const t = Number(b.totalAmt) || 0, a = Number(b.advanceAmt) || 0, bal = Number(b.balanceAmt) || 0;
+      totT += t; totA += a; totB += bal;
+      return `<tr><td>${i + 1}</td><td>${esc(b.id)}<br><small>${esc(b.date || "")}</small></td>
+        <td><strong>${esc(b.custName)}</strong><br><small>${esc(b.custMobile)}</small></td>
+        <td>${esc(b.category || "-")}<br><small>${esc(b.details)}</small></td>
+        <td style="text-align:right;">₹${t.toFixed(2)}</td>
+        <td style="text-align:right; color:#16a34a;">₹${a.toFixed(2)}</td>
+        <td style="text-align:right; color:#dc2626;"><strong>₹${bal.toFixed(2)}</strong></td>
+        <td>${esc(b.status)}</td></tr>`;
+    }).join("");
+    const logoHtml = session.logo ? `<img class="inv-logo" src="${session.logo}" alt="Logo">` : "";
+    document.getElementById("printArea").innerHTML = `
+      <div class="inv-box">
+        <div class="inv-header">
+          <div>
+            <h2 style="margin:0; color:#1a73e8;">${esc(session.shopName)}</h2>
+            <div style="font-size:12px; color:#475569;">${esc(session.address || "")} | Mob: ${esc(session.mobile || "")}</div>
+          </div>
+          ${logoHtml}
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <strong style="font-size:15px;">Advance & Bookings Register ${q ? "(Filter: " + esc(q) + ")" : ""}</strong>
+          <span style="font-size:12px;">Date: <strong>${new Date().toLocaleDateString("en-IN")}</strong> | Total Orders: ${list.length}</span>
+        </div>
+        <table>
+          <thead><tr><th>SL</th><th>ID / Date</th><th>Customer</th><th>Work / Order Details</th><th style="text-align:right;">Total</th><th style="text-align:right;">Advance/Paid</th><th style="text-align:right;">Balance</th><th>Status</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="summary-box" style="margin-top:12px;">
+          <div class="summary-row"><span>Total Order Value:</span><strong>₹${totT.toFixed(2)}</strong></div>
+          <div class="summary-row"><span>Total Advance / Received:</span><strong style="color:#16a34a;">₹${totA.toFixed(2)}</strong></div>
+          <div class="summary-row summary-total"><span>Total Pending Balance:</span><span>₹${totB.toFixed(2)}</span></div>
+        </div>
+      </div>`;
+    document.body.className = "print-a4";
+    window.print();
+    setTimeout(() => { document.body.className = ""; }, 500);
+  }
+
+  function printBookingSlip(id) {
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b) return;
+    const t = Number(b.totalAmt) || 0, a = Number(b.advanceAmt) || 0, bal = t - a;
+    const logoHtml = session.logo ? `<img class="inv-logo" src="${session.logo}" alt="Logo">` : "";
+    document.getElementById("printArea").innerHTML = `
+      <div class="inv-box">
+        <div class="inv-header">
+          <div>
+            <h2 style="margin:0; color:#1a73e8;">${esc(session.shopName)}</h2>
+            <div style="font-size:12px; color:#475569;">${esc(session.address || "")} | Mob: ${esc(session.mobile || "")}</div>
+          </div>
+          ${logoHtml}
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <strong style="font-size:15px;">ADVANCE / BOOKING RECEIPT</strong>
+          <span style="font-size:12.5px;">ID: <strong>${esc(b.id)}</strong> | Date: ${esc(b.date || "")}</span>
+        </div>
+        <table>
+          <tr><th style="width:35%;">Customer Name</th><td><strong>${esc(b.custName)}</strong></td></tr>
+          <tr><th>Mobile Number</th><td>${esc(b.custMobile)}</td></tr>
+          <tr><th>Category / Work Type</th><td>${esc(b.category || "-")}</td></tr>
+          <tr><th>Order / Job Details</th><td>${esc(b.details)}</td></tr>
+          <tr><th>Delivery Date</th><td>${esc(b.deliveryDate || "To be confirmed")}</td></tr>
+          <tr><th>Status</th><td><strong>${esc(b.status)}</strong></td></tr>
+        </table>
+        <div class="summary-box" style="margin-top:12px;">
+          <div class="summary-row"><span>Total Order Amount:</span><strong>₹${t.toFixed(2)}</strong></div>
+          <div class="summary-row"><span>Advance Paid (${esc(b.payMode || "Cash")}):</span><strong style="color:#16a34a;">₹${a.toFixed(2)}</strong></div>
+          <div class="summary-row summary-total"><span>Pending Balance Due:</span><span>₹${bal.toFixed(2)}</span></div>
+        </div>
+      </div>`;
+    document.body.className = "print-a5";
+    window.print();
+    setTimeout(() => { document.body.className = ""; }, 500);
   }
 
   function logout() { localStorage.removeItem("erpSession"); location.reload(); }
