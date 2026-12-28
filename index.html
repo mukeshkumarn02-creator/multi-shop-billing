@@ -100,14 +100,22 @@
     .inv-logo { max-height: 65px; max-width: 140px; object-fit: contain; }
 
     @media print {
+      @page { size: A4 portrait; margin: 6mm; }
       .sidebar, .topbar, .no-print { display: none !important; }
       .main-content, .page-body, .card { padding: 0; margin: 0; box-shadow: none; border: none; }
       #printArea { display: block !important; }
       body.print-thermal #printArea { width: 78mm !important; font-size: 11px !important; padding: 4px !important; margin: 0 !important; }
       body.print-thermal #printArea table { font-size: 10px !important; }
       body.print-thermal .inv-box { border: none; padding: 2px; }
-      body.print-a5 #printArea { width: 148mm !important; min-height: 140mm; padding: 10px !important; border: 1px dashed #94a3b8; }
-      body.print-a4 #printArea { width: 100% !important; padding: 15px !important; }
+      body.print-a5 #printArea { width: 100% !important; max-width: 196mm !important; max-height: 138mm !important; overflow: hidden; padding: 4mm !important; border-bottom: 1.5px dashed #64748b !important; page-break-inside: avoid; box-sizing: border-box; }
+      body.print-a5 #printArea .inv-box { padding: 10px 14px !important; border-width: 1.5px !important; }
+      body.print-a5 #printArea .inv-header { padding-bottom: 7px !important; margin-bottom: 8px !important; }
+      body.print-a5 #printArea table { margin-top: 6px !important; font-size: 12px !important; }
+      body.print-a5 #printArea th, body.print-a5 #printArea td { padding: 5px 8px !important; }
+      body.print-a5 #printArea .summary-box { padding: 8px 12px !important; margin-top: 8px !important; }
+      body.print-a5 #printArea .summary-row { margin-bottom: 3px !important; font-size: 12.5px !important; }
+      body.print-a5 #printArea .summary-total { font-size: 15px !important; padding-top: 5px !important; margin-top: 5px !important; }
+      body.print-a4 #printArea { width: 100% !important; padding: 12px !important; }
     }
     #printArea { display: none; padding: 20px; background: white; }
 
@@ -182,6 +190,24 @@
     <div style="display:flex; justify-content:flex-end; gap:8px;">
       <button type="button" class="btn" style="width:auto; background:#64748b; margin:0; padding:8px 16px;" onclick="closeSettleModal()">Cancel</button>
       <button type="button" class="btn btn-success" id="bkSettleBtn" style="width:auto; margin:0; padding:8px 18px;" onclick="confirmSettleBooking()">&#10004; Save Settlement</button>
+    </div>
+  </div>
+</div>
+
+<div id="bkCancelBackdrop" class="hidden" role="dialog" aria-modal="true" style="position:fixed; inset:0; background:rgba(15,23,42,0.5); backdrop-filter:blur(2px); z-index:9998; display:flex; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; width:100%; max-width:430px; border-radius:14px; box-shadow:0 22px 50px rgba(15,23,42,0.28); padding:22px 24px; border:1px solid #e2e8f0;">
+    <h3 style="margin:0 0 10px; color:#dc2626;">&#10006; Cancel Advance Booking & Refund</h3>
+    <div id="bkCancelInfo" style="font-size:13px; background:#fef2f2; border:1px solid #fecaca; padding:10px 12px; border-radius:8px; margin-bottom:12px;"></div>
+    <input type="hidden" id="bkCancelId">
+    <div class="grid-2">
+      <div class="form-group"><label>Refund Amount (&#8377;)</label><input type="number" id="bkCancelRefund" step="any"></div>
+      <div class="form-group"><label>Refund Mode</label><select id="bkCancelMode"><option value="Cash">Cash</option><option value="UPI">UPI / Online</option><option value="Bank">Bank Transfer</option></select></div>
+    </div>
+    <div class="form-group"><label>Cancel Reason (Optional)</label><input type="text" id="bkCancelReason" placeholder="e.g. Customer cancelled order"></div>
+    <p style="font-size:12px; color:#64748b; margin:0 0 12px;">Refund amount automatically <strong>Cashbook</strong> se deduct (Expense/Refund Out) ho jayega.</p>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn" style="width:auto; background:#64748b; margin:0; padding:8px 16px;" onclick="closeCancelModal()">Back</button>
+      <button type="button" class="btn btn-danger" id="bkCancelBtn" style="width:auto; margin:0; padding:8px 18px;" onclick="confirmCancelBooking()">&#10006; Confirm Cancel</button>
     </div>
   </div>
 </div>
@@ -296,6 +322,14 @@
           <div id="dashLowStockList" style="margin-top:8px;"></div>
         </div>
 
+        <div id="dashBookingAlert" class="hold-bar hidden" style="border-color:#38bdf8; background:#f0f9ff;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong id="dashBookingTitle" style="color:#0369a1; font-size:14.5px;">&#128203; Pending Advance / Booking Orders</strong>
+            <button class="btn btn-sm" onclick="gotoTab('bookingsTab')">View Advance Orders →</button>
+          </div>
+          <div id="dashBookingList" style="margin-top:6px; font-size:12.5px; color:#334155;"></div>
+        </div>
+
         <div class="grid-3" style="margin-bottom:15px;">
           <div class="stat-card"><small>Total Goods Value (Stock)</small><h3 id="dGoodsVal" style="color:#0284c7;">₹0.00</h3></div>
           <div class="stat-card"><small>Aaj ki Sale / Total Sale</small><h3 id="dTodaySale" style="color:#16a34a;">₹0.00</h3><small id="dTotalSale">Total: ₹0.00</small></div>
@@ -404,6 +438,7 @@
                 <option value="print-thermal">Thermal (80mm)</option>
               </select>
               <button class="btn" style="background:#475569; max-width:140px;" onclick="printBillObj(lastSavedBill)">🖨️ Print Last</button>
+              <button class="btn btn-wa" style="max-width:155px;" onclick="sendLastBillWA()">&#128242; WA Last Bill</button>
             </div>
             <div style="margin-top:8px; font-size:12px; color:#64748b;">
               ⌨️ <strong>Shortcuts:</strong> <code>Insert</code> = Add Item &nbsp;|&nbsp; <code>F2</code> = Save & Print Receipt &nbsp;|&nbsp; <code>Esc</code> = Hold Bill &nbsp;|&nbsp; <code>F1</code> = Resume Held Bill
@@ -542,6 +577,7 @@
                 <option value="In Progress">In Progress</option>
                 <option value="Ready">Ready for Delivery</option>
                 <option value="Delivered">Delivered / Completed</option>
+                <option value="Cancelled">Cancelled</option>
               </select>
             </div>
           </div>
@@ -564,6 +600,7 @@
                 <option value="In Progress">In Progress</option>
                 <option value="Ready">Ready</option>
                 <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
               </select>
               <button class="btn btn-warn btn-sm" onclick="printBookingsRegister()">&#128424; Print Register</button>
               <button class="btn btn-sm" onclick="loadBookings(true)">&#128260; Refresh</button>
@@ -2752,15 +2789,84 @@
     } catch (e) { if (showErr) alert("Bookings load error: " + e.message); }
   }
 
+  function formatShortDate(v) {
+    if (!v) return "";
+    const s = String(v).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.split("-").reverse().join("/");
+    if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) return d.toLocaleDateString("en-IN");
+    return s;
+  }
+
+  function sendLastBillWA() {
+    if (!lastSavedBill) return uiAlert("Abhi koi bill save nahi hua hai!");
+    sendWA(lastSavedBill);
+  }
+
+  function sendBookingWA(id) {
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b) return;
+    const rawMob = String(b.custMobile || "").replace(/\D/g, "");
+    if (!rawMob) return uiAlert("Customer ka mobile number nahi hai!");
+    const phone = rawMob.length === 10 ? "91" + rawMob : rawMob;
+    const t = Number(b.totalAmt) || 0, a = Number(b.advanceAmt) || 0, bal = Math.max(0, Number((t - a).toFixed(2)));
+    const delTxt = formatShortDate(b.deliveryDate) || "To be confirmed";
+    const msg = [
+      `*${session.shopName}*`,
+      `Advance / Booking Receipt`,
+      `------------------------`,
+      `Booking ID: *${b.id}*`,
+      `Date: ${formatShortDate(b.date)}`,
+      `Customer: *${b.custName}*`,
+      `Category: ${b.category || "-"}`,
+      `Work / Order: *${b.details}*`,
+      `Delivery Date: *${delTxt}*`,
+      `Status: *${b.status}*`,
+      `------------------------`,
+      `Total Amount: ₹${t.toFixed(2)}`,
+      `Advance Paid (${b.payMode || "Cash"}): ₹${a.toFixed(2)}`,
+      `*Pending Balance: ₹${bal.toFixed(2)}*`,
+      `------------------------`,
+      `Thank you! Contact: ${session.mobile || ""}`
+    ].join("\n");
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+  }
+
+  function updateDashboardBookingAlert() {
+    const box = document.getElementById("dashBookingAlert");
+    const title = document.getElementById("dashBookingTitle");
+    const listEl = document.getElementById("dashBookingList");
+    if (!box || !title || !listEl) return;
+    const pending = bookingsList.filter(b => b.status !== "Delivered" && b.status !== "Cancelled");
+    if (!pending.length) { box.classList.add("hidden"); return; }
+    let totAdv = 0, totBal = 0;
+    pending.forEach(b => {
+      totAdv += Number(b.advanceAmt) || 0;
+      totBal += Math.max(0, (Number(b.totalAmt) || 0) - (Number(b.advanceAmt) || 0));
+    });
+    title.innerHTML = `&#128203; ${pending.length} Pending Advance / Booking Work! &nbsp;<small style="font-weight:500; color:#334155;">(Advance: ₹${totAdv.toFixed(2)} | Balance Due: ₹${totBal.toFixed(2)})</small>`;
+    listEl.innerHTML = pending.slice(0, 4).map(b => {
+      const del = formatShortDate(b.deliveryDate);
+      const bal = Math.max(0, (Number(b.totalAmt) || 0) - (Number(b.advanceAmt) || 0));
+      return `<div class="hold-chip" style="border-color:#38bdf8; cursor:pointer;" onclick="gotoTab('bookingsTab')">` +
+        `<strong>${esc(b.custName)}</strong> — ${esc(b.details)} ` +
+        `<span style="color:#dc2626; font-weight:700;">Bal: ₹${bal.toFixed(0)}</span>` +
+        (del ? ` <span style="color:#0369a1;">(${esc(del)})</span>` : "") + `</div>`;
+    }).join("") + (pending.length > 4 ? `<span style="margin-left:6px; font-size:12px; color:#64748b;">+${pending.length - 4} more</span>` : "");
+    box.classList.remove("hidden");
+  }
+
   function renderBookings() {
+    updateDashboardBookingAlert();
     const body = document.getElementById("bkBody");
     if (!body) return;
     const q = ((document.getElementById("bkSearch") || {}).value || "").trim().toLowerCase();
     const st = ((document.getElementById("bkFilter") || {}).value || "all");
     let totAdv = 0, totBal = 0;
     bookingsList.forEach(b => {
-      totAdv += Number(b.advanceAmt) || 0;
-      if (b.status !== "Delivered") totBal += Number(b.balanceAmt) || 0;
+      if (b.status !== "Cancelled") totAdv += Number(b.advanceAmt) || 0;
+      if (b.status !== "Delivered" && b.status !== "Cancelled") totBal += Number(b.balanceAmt) || 0;
     });
     const cEl = document.getElementById("bkStatCount"); if (cEl) cEl.innerText = bookingsList.length;
     const aEl = document.getElementById("bkStatAdv"); if (aEl) aEl.innerText = "₹" + totAdv.toFixed(2);
@@ -2778,17 +2884,19 @@
     body.innerHTML = list.map(b => {
       const id = esc(b.id);
       const t = Number(b.totalAmt) || 0, a = Number(b.advanceAmt) || 0, bal = Number(b.balanceAmt) || (t - a);
-      const col = b.status === "Delivered" ? "#16a34a" : (b.status === "Ready" ? "#0284c7" : "#d97706");
+      const col = b.status === "Delivered" ? "#16a34a" : (b.status === "Cancelled" ? "#dc2626" : (b.status === "Ready" ? "#0284c7" : "#d97706"));
+      const isClosed = (b.status === "Delivered" || b.status === "Cancelled");
       return `<tr>
         <td><strong>${id}</strong><br><small style="color:#64748b;">${esc(b.date || "")}</small></td>
         <td><strong>${esc(b.custName)}</strong><br><small>${esc(b.custMobile)}</small></td>
         <td><span class="badge">${esc(b.category || "-")}</span><div style="margin-top:4px; font-size:12.5px;">${esc(b.details)}</div></td>
-        <td>Total: <strong>₹${t.toFixed(2)}</strong><br><span style="color:#16a34a;">Adv: ₹${a.toFixed(2)}</span><br><span style="color:#dc2626; font-weight:700;">Bal: ₹${bal.toFixed(2)}</span></td>
-        <td>${b.deliveryDate ? "Del: <strong>" + esc(b.deliveryDate) + "</strong><br>" : ""}<span style="font-weight:700; color:${col};">${esc(b.status)}</span></td>
+        <td>Total: <strong>₹${t.toFixed(2)}</strong><br><span style="color:#16a34a;">Paid/Adv: ₹${a.toFixed(2)}</span><br><span style="color:#dc2626; font-weight:700;">Bal: ₹${bal.toFixed(2)}</span></td>
+        <td>${b.deliveryDate ? "Del: <strong>" + esc(formatShortDate(b.deliveryDate)) + "</strong><br>" : ""}<span style="font-weight:700; color:${col};">${esc(b.status)}</span></td>
         <td>
-          ${bal > 0 && b.status !== "Delivered" ? `<button class="btn btn-success btn-sm" onclick="openSettleBooking('${id}')">&#10004; Settle</button>` : ""}
-          <button class="btn btn-sm" style="background:#475569;" onclick="printBookingSlip('${id}')">&#128424; Slip</button>
-          <button class="btn btn-sm" onclick="billFromBooking('${id}')">Bill</button>
+          ${!isClosed && bal > 0 ? `<button class="btn btn-success btn-sm" onclick="openSettleBooking('${id}')">&#10004; Settle</button>` : ""}
+          ${b.status === "Delivered" ? `<button class="btn btn-sm" onclick="printFinalBookingBill('${id}')">&#129534; Final Bill</button>` : (b.status !== "Cancelled" ? `<button class="btn btn-sm" style="background:#475569;" onclick="printBookingSlip('${id}')">&#127903; Token</button>` : "")}
+          <button class="btn btn-wa btn-sm" onclick="sendBookingWA('${id}')">&#128242; WA</button>
+          ${!isClosed ? `<button class="btn btn-danger btn-sm" onclick="openCancelBooking('${id}')">&#10006; Cancel</button>` : ""}
           <button class="btn btn-warn btn-sm" onclick="editBooking('${id}')">Edit</button>
           <button class="btn btn-danger btn-sm" onclick="deleteBooking('${id}')">Del</button>
         </td></tr>`;
@@ -2917,20 +3025,22 @@
         totalAmt: t, advanceAmt: toKhata ? t : newAdv, payMode: mode, deliveryDate: b.deliveryDate, status: finalStatus
       });
       if (payNow > 0) {
-        apiCall({
+        const cRes = await apiCall({
           action: "addCashEntry", sheetId: session.sheetId,
           entryType: "In", mode,
-          particulars: "Booking Settlement " + b.id + " - " + b.custName + " (" + b.details + ")",
+          particulars: "Booking Final Payment " + b.id + " - " + b.custName + " (" + b.details + ")",
           amount: payNow
-        }).catch(() => {});
+        });
+        if (!cRes || cRes.status !== "success") throw new Error((cRes && cRes.message) || "Cashbook update failed");
       }
       if (toKhata && rem > 0) {
-        apiCall({
+        const kRes = await apiCall({
           action: "khataPayment", sheetId: session.sheetId,
           partyName: b.custName, mobile: b.custMobile,
           payType: "Pay", mode: "Cash", amount: rem,
           remarks: "Booking " + b.id + " Udhaar (" + b.details + ")"
-        }).catch(() => {});
+        });
+        if (!kRes || kRes.status !== "success") throw new Error((kRes && kRes.message) || "Parties Khata update failed");
       }
       b.advanceAmt = toKhata ? t : newAdv;
       b.balanceAmt = finalBal;
@@ -2939,10 +3049,99 @@
       closeSettleModal();
       renderBookings();
       uiAlert(toKhata && rem > 0
-        ? `Settlement complete! Received: ₹${payNow.toFixed(2)} | Udhaar Khata me transfer: ₹${rem.toFixed(2)}`
-        : `Settlement complete! Received: ₹${payNow.toFixed(2)} | Pending: ₹${finalBal.toFixed(2)}`);
+        ? `Settlement saved!\nReceived: ₹${payNow.toFixed(2)} (Cashbook me added)\nUdhaar Khata me added: ₹${rem.toFixed(2)}\n\nAb aap "Final Bill" print kar sakte hain!`
+        : `Settlement saved!\nReceived: ₹${payNow.toFixed(2)} (Cashbook me added)\nPending: ₹${finalBal.toFixed(2)}\n\nAb aap "Final Bill" print kar sakte hain!`);
     } catch (e) { uiAlert("Error: " + e.message); }
     btn.disabled = false; btn.innerText = "✔ Save Settlement";
+  }
+
+  function openCancelBooking(id) {
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b) return;
+    const a = Number(b.advanceAmt) || 0;
+    document.getElementById("bkCancelId").value = b.id;
+    document.getElementById("bkCancelInfo").innerHTML =
+      `<strong>${esc(b.custName)}</strong> (${esc(b.custMobile)})<br>` +
+      `Kaam: ${esc(b.details)}<br>` +
+      `Advance Received: <strong style="color:#16a34a;">₹${a.toFixed(2)}</strong>`;
+    document.getElementById("bkCancelRefund").value = a.toFixed(2);
+    document.getElementById("bkCancelReason").value = "";
+    document.getElementById("bkCancelBackdrop").classList.remove("hidden");
+  }
+  function closeCancelModal() { document.getElementById("bkCancelBackdrop").classList.add("hidden"); }
+  async function confirmCancelBooking() {
+    const id = document.getElementById("bkCancelId").value;
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b) return;
+    const refundAmt = Math.max(0, Number(document.getElementById("bkCancelRefund").value) || 0);
+    const mode = document.getElementById("bkCancelMode").value;
+    const reason = document.getElementById("bkCancelReason").value.trim() || "Cancelled";
+    const btn = document.getElementById("bkCancelBtn");
+    btn.disabled = true; btn.innerText = "Cancelling...";
+    try {
+      await apiCall({
+        action: "saveBooking", sheetId: session.sheetId, id: b.id,
+        custName: b.custName, custMobile: b.custMobile, category: b.category,
+        details: b.details + " [CANCELLED: " + reason + "]",
+        totalAmt: Number(b.totalAmt) || 0, advanceAmt: 0, payMode: mode,
+        deliveryDate: b.deliveryDate, status: "Cancelled"
+      });
+      if (refundAmt > 0) {
+        const cRes = await apiCall({
+          action: "addCashEntry", sheetId: session.sheetId,
+          entryType: "Out", mode,
+          particulars: "Booking Cancel Refund " + b.id + " - " + b.custName + " (" + reason + ")",
+          amount: refundAmt
+        });
+        if (!cRes || cRes.status !== "success") throw new Error((cRes && cRes.message) || "Cashbook refund failed");
+      }
+      b.status = "Cancelled";
+      b.advanceAmt = 0;
+      b.balanceAmt = 0;
+      b.details = b.details + " [CANCELLED: " + reason + "]";
+      localStorage.setItem(bkStorageKey(), JSON.stringify(bookingsList));
+      closeCancelModal();
+      renderBookings();
+      uiAlert(`Booking Cancelled!\nRefund: ₹${refundAmt.toFixed(2)} (${mode}) — Cashbook me deduct ho gaya hai.`);
+    } catch (e) { uiAlert("Error: " + e.message); }
+    btn.disabled = false; btn.innerText = "✖ Confirm Cancel";
+  }
+
+  function printFinalBookingBill(id) {
+    const b = bookingsList.find(x => String(x.id) === String(id));
+    if (!b) return;
+    const t = Number(b.totalAmt) || 0;
+    const logoHtml = session.logo ? `<img class="inv-logo" src="${session.logo}" alt="Logo">` : "";
+    document.getElementById("printArea").innerHTML = `
+      <div class="inv-box">
+        <div class="inv-header">
+          <div>
+            <h2 style="margin:0; color:#1a73e8;">${esc(session.shopName)}</h2>
+            <div style="font-size:12px; color:#475569;">${esc(session.address || "")} | Mob: ${esc(session.mobile || "")}</div>
+            ${session.gstEnabled === "Yes" ? `<div style="font-size:12px; color:#475569;">GSTIN: ${esc(session.gstin || "N/A")}</div>` : ""}
+          </div>
+          ${logoHtml}
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <strong style="font-size:15px; color:#16a34a;">FINAL BILL / INVOICE</strong>
+          <span style="font-size:12px;">Bill Ref: <strong>${esc(b.id)}</strong> | Date: ${new Date().toLocaleDateString("en-IN")}</span>
+        </div>
+        <table>
+          <tr><th style="width:32%;">Customer Name</th><td><strong>${esc(b.custName)}</strong> (${esc(b.custMobile)})</td></tr>
+          <tr><th>Category / Work Type</th><td>${esc(b.category || "-")}</td></tr>
+          <tr><th>Work / Order Details</th><td>${esc(b.details)}</td></tr>
+          <tr><th>Booking / Delivery</th><td>Booked: ${esc(formatShortDate(b.date))} | Delivered: ${new Date().toLocaleDateString("en-IN")}</td></tr>
+        </table>
+        <div class="summary-box">
+          <div class="summary-row"><span>Total Bill Amount:</span><strong>₹${t.toFixed(2)}</strong></div>
+          <div class="summary-row"><span>Payment Status:</span><strong style="color:#16a34a;">SETTLED / DELIVERED ✔</strong></div>
+          <div class="summary-row summary-total"><span>Grand Total Paid / Adjusted:</span><span>₹${t.toFixed(2)}</span></div>
+        </div>
+        <div style="text-align:center; font-size:11.5px; color:#64748b; margin-top:8px;">Thank you for your business!</div>
+      </div>`;
+    document.body.className = "print-a5";
+    window.print();
+    setTimeout(() => { document.body.className = ""; }, 500);
   }
 
   function printBookingsRegister() {
@@ -3010,15 +3209,15 @@
           ${logoHtml}
         </div>
         <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-          <strong style="font-size:15px;">ADVANCE / BOOKING RECEIPT</strong>
-          <span style="font-size:12.5px;">ID: <strong>${esc(b.id)}</strong> | Date: ${esc(b.date || "")}</span>
+          <strong style="font-size:15px;">ADVANCE TOKEN SLIP (Not Final Bill)</strong>
+          <span style="font-size:12.5px;">Token: <strong>${esc(b.id)}</strong> | Date: ${esc(formatShortDate(b.date))}</span>
         </div>
         <table>
           <tr><th style="width:35%;">Customer Name</th><td><strong>${esc(b.custName)}</strong></td></tr>
           <tr><th>Mobile Number</th><td>${esc(b.custMobile)}</td></tr>
           <tr><th>Category / Work Type</th><td>${esc(b.category || "-")}</td></tr>
           <tr><th>Order / Job Details</th><td>${esc(b.details)}</td></tr>
-          <tr><th>Delivery Date</th><td>${esc(b.deliveryDate || "To be confirmed")}</td></tr>
+          <tr><th>Delivery Date</th><td>${esc(formatShortDate(b.deliveryDate) || "To be confirmed")}</td></tr>
           <tr><th>Status</th><td><strong>${esc(b.status)}</strong></td></tr>
         </table>
         <div class="summary-box" style="margin-top:12px;">
