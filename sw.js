@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shop-billing-erp-v3';
+const CACHE_NAME = 'shop-billing-erp-v4';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './login-bg.jpg', './admin-login-bg.jpg'];
 
 self.addEventListener('install', (event) => {

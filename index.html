@@ -16,12 +16,18 @@
     body { margin: 0; background: var(--bg); color: #334155; }
     .hidden { display: none !important; }
 
-    /* Auth Screen */
-    .auth-wrap { display: flex; justify-content: flex-end; align-items: center; min-height: 100vh; padding: 24px 4vw 68px 24px; background: #0f172a url('login-bg.jpg') center center / cover no-repeat; }
-    .auth-card { background: rgba(255, 255, 255, 0.97); padding: 26px 28px; border-radius: 16px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25); width: 100%; max-width: 380px; border: 1px solid rgba(255,255,255,0.8); }
-    .auth-card h2 { margin: 0 0 14px; color: var(--primary); text-align: center; }
+    /* Auth Screen - Compact Split Card */
+    .auth-wrap { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; background: linear-gradient(135deg, #dbeafe 0%, #f1f5f9 55%, #fef3c7 100%); }
+    .auth-shell { display: flex; width: 100%; max-width: 860px; min-height: 460px; background: var(--white); border-radius: 18px; overflow: hidden; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16); border: 1px solid #e2e8f0; }
+    .auth-banner { flex: 1.2; background: #0f3561 url('login-bg.jpg') left center / 160% auto no-repeat; position: relative; min-height: 360px; }
+    .auth-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(15, 53, 97, 0.25), transparent 35%); pointer-events: none; }
+    .auth-side { flex: 0.9; display: flex; align-items: center; justify-content: center; padding: 28px 26px; background: var(--white); }
+    .auth-card { width: 100%; max-width: 340px; padding: 0; background: transparent; box-shadow: none; border: none; }
+    .auth-card h2 { margin: 0 0 14px; color: var(--primary); text-align: center; font-size: 21px; }
     @media (max-width: 768px) {
-      .auth-wrap, #adminScreen:not(.adm-logged-in) { justify-content: center; padding: 20px; }
+      .auth-shell { flex-direction: column; max-width: 420px; min-height: 0; }
+      .auth-banner { flex: none; min-height: 200px; background-size: 165% auto; background-position: left 20%; }
+      .auth-side { padding: 22px 20px; }
     }
     .form-group { margin-bottom: 12px; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #475569; }
@@ -123,91 +129,58 @@
 
 <!-- ==================== AUTH SCREEN ==================== -->
 <div id="authScreen" class="auth-wrap">
-  <div id="loginBox" class="auth-card">
-    <img id="loginShopLogo" src="" alt="Shop Logo" style="max-height:75px; max-width:160px; display:none; margin:0 auto 10px; object-fit:contain;">
-    <h2 id="loginHeading">Shop ERP Login</h2>
-    <div class="form-group"><label>Mobile Number</label><input type="text" id="loginMobile" placeholder="10-digit mobile number"></div>
-    <div class="form-group"><label>Password</label><input type="password" id="loginPass" placeholder="Password"></div>
-    <button class="btn" id="loginBtn" onclick="loginShop()">Login</button>
-    <div class="switch-link" style="color:#dc2626;" onclick="toggleAuth('forgot')">Password bhool gaye? Reset Karein</div>
-    <div class="switch-link" onclick="toggleAuth('register')">Naya Shop hai? Free Register Karein</div>
-    <div class="switch-link" style="color:#64748b; font-weight:500; font-size:12px;" onclick="openAdmin()">Super Admin (Menu Control)</div>
-    <button type="button" class="btn hidden" id="installAppBtnLogin" style="background:#0f766e; margin-top:12px;" onclick="installDesktopApp()">&#11015; Install App on PC</button>
-  </div>
+  <div class="auth-shell">
+    <div class="auth-banner"></div>
+    <div class="auth-side">
+      <div id="loginBox" class="auth-card">
+        <img id="loginShopLogo" src="" alt="Shop Logo" style="max-height:70px; max-width:150px; display:none; margin:0 auto 10px; object-fit:contain;">
+        <h2 id="loginHeading">Shop ERP Login</h2>
+        <div class="form-group"><label>Mobile Number</label><input type="text" id="loginMobile" placeholder="10-digit mobile number"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="loginPass" placeholder="Password" onkeydown="if(event.key==='Enter') loginShop()"></div>
+        <button class="btn" id="loginBtn" onclick="loginShop()">Login</button>
+        <div class="switch-link" style="color:#dc2626;" onclick="toggleAuth('forgot')">Password bhool gaye? Reset Karein</div>
+        <div class="switch-link" onclick="toggleAuth('register')">Naya Shop hai? Free Register Karein</div>
+        <button type="button" class="btn hidden" id="installAppBtnLogin" style="background:#0f766e; margin-top:12px;" onclick="installDesktopApp()">&#11015; Install App on PC</button>
+      </div>
 
-  <div id="forgotBox" class="auth-card hidden">
-    <h2 style="color:#dc2626;">Reset Password</h2>
-    <div class="form-group"><label>Registered Mobile Number</label><input type="text" id="fpMobile" placeholder="10-digit mobile number"></div>
-    <div class="form-group"><label>Exact Shop Name (Verification)</label><input type="text" id="fpShopName" placeholder="e.g. SWATI GENERAL STORE"></div>
-    <div class="form-group"><label>New Password</label><input type="password" id="fpNewPass" placeholder="Naya Password likhein"></div>
-    <button class="btn btn-danger" id="fpBtn" onclick="resetPassword()">✔ Reset Password</button>
-    <div class="switch-link" onclick="toggleAuth('login')">Wapas Login par jayein</div>
-  </div>
+      <div id="forgotBox" class="auth-card hidden">
+        <h2 style="color:#dc2626;">Reset Password</h2>
+        <div class="form-group"><label>Registered Mobile Number</label><input type="text" id="fpMobile" placeholder="10-digit mobile number"></div>
+        <div class="form-group"><label>Exact Shop Name (Verification)</label><input type="text" id="fpShopName" placeholder="e.g. SWATI GENERAL STORE"></div>
+        <div class="form-group"><label>New Password</label><input type="password" id="fpNewPass" placeholder="Naya Password likhein"></div>
+        <button class="btn btn-danger" id="fpBtn" onclick="resetPassword()">✔ Reset Password</button>
+        <div class="switch-link" onclick="toggleAuth('login')">Wapas Login par jayein</div>
+      </div>
 
-  <div id="registerBox" class="auth-card hidden">
-    <h2>New Shop Registration</h2>
-    <div class="form-group"><label>Shop / Business Name</label><input type="text" id="regName" placeholder="e.g. Maa Durga Electricals"></div>
-    <div class="grid-2">
-      <div class="form-group"><label>Mobile Number</label><input type="text" id="regMobile" placeholder="Mobile"></div>
-      <div class="form-group"><label>Password</label><input type="password" id="regPass" placeholder="Create Password"></div>
-    </div>
-    <div class="grid-2">
-      <div class="form-group"><label>Business Type</label>
-        <select id="regType"><option value="Retailer">Retailer</option><option value="Distributor">Distributor</option><option value="Manufacturer">Manufacturer</option></select>
-      </div>
-      <div class="form-group"><label>Category</label>
-        <select id="regCat">
-          <option value="Grocery">Grocery</option><option value="Electronics">Electronics</option><option value="Electrical">Electrical</option>
-          <option value="Cloth Store">Cloth Store</option><option value="Hardware">Hardware</option><option value="Cement">Cement</option>
-          <option value="Paint">Paint</option><option value="Book Store">Book Store</option>
-        </select>
-      </div>
-    </div>
-    <div class="grid-2">
-      <div class="form-group"><label>GST Billing?</label>
-        <select id="regGst" onchange="document.getElementById('gstinWrap').classList.toggle('hidden', this.value === 'No')">
-          <option value="Yes">Yes (GST)</option><option value="No">No (Non-GST)</option>
-        </select>
-      </div>
-      <div class="form-group" id="gstinWrap"><label>GSTIN Number</label><input type="text" id="regGstin" placeholder="Optional"></div>
-    </div>
-    <button class="btn btn-success" id="regBtn" onclick="registerShop()">Register & Create Database</button>
-    <div class="switch-link" onclick="toggleAuth('login')">Pehle se account hai? Login Karein</div>
-  </div>
-</div>
-
-<!-- ==================== SUPER ADMIN: SHOP MENU CONTROL ==================== -->
-<div id="adminScreen" class="hidden">
-  <div class="adm-wrap">
-    <div id="admLogin" class="auth-card" style="margin:0;">
-      <h2>Developer Admin Login</h2>
-      <div class="form-group"><label>Admin Password</label><input type="password" id="admPass" placeholder="Admin password"></div>
-      <button class="btn" id="admLoginBtn" onclick="adminLogin()">Login</button>
-      <div class="switch-link" onclick="closeAdmin()">Wapas jayein</div>
-    </div>
-    <div id="admPanel" class="hidden">
-      <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-        <h2 style="margin:0; color:var(--primary);">Shop Menu Control</h2>
-        <button class="btn btn-danger btn-sm" onclick="closeAdmin()">Close</button>
-      </div>
-      <div class="card">
+      <div id="registerBox" class="auth-card hidden">
+        <h2>New Shop Registration</h2>
+        <div class="form-group"><label>Shop / Business Name</label><input type="text" id="regName" placeholder="e.g. Maa Durga Electricals"></div>
         <div class="grid-2">
-          <div class="form-group"><label>Shop Mobile Number</label><input type="text" id="admMobile" placeholder="Shop ka registered mobile"></div>
-          <div style="align-self:end;"><button class="btn" onclick="adminLoadShop()">Load Shop Menu</button></div>
+          <div class="form-group"><label>Mobile Number</label><input type="text" id="regMobile" placeholder="Mobile"></div>
+          <div class="form-group"><label>Password</label><input type="password" id="regPass" placeholder="Create Password"></div>
         </div>
-        <div id="admShops" style="font-size:12px; color:#64748b;"></div>
-      </div>
-      <div class="card hidden" id="admEditor">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong id="admEditing"></strong>
-          <span>
-            <button class="btn btn-warn btn-sm" onclick="adminReset()">Reset Default</button>
-            <button class="btn btn-success btn-sm" onclick="adminSave()">Save Menu</button>
-            <button class="btn btn-danger btn-sm" onclick="adminDeleteShop(admMobile)">Delete Shop</button>
-          </span>
+        <div class="grid-2">
+          <div class="form-group"><label>Business Type</label>
+            <select id="regType"><option value="Retailer">Retailer</option><option value="Distributor">Distributor</option><option value="Manufacturer">Manufacturer</option></select>
+          </div>
+          <div class="form-group"><label>Category</label>
+            <select id="regCat">
+              <option value="Grocery">Grocery</option><option value="Electronics">Electronics</option><option value="Electrical">Electrical</option>
+              <option value="Cloth Store">Cloth Store</option><option value="Hardware">Hardware</option><option value="Cement">Cement</option>
+              <option value="Paint">Paint</option><option value="Book Store">Book Store</option>
+            </select>
+          </div>
         </div>
-        <p style="font-size:12px; color:#64748b;">Tick = menu dikhega. Naam badal sakte hain. &#9650;&#9660; se order badlein. Group band karne par uske saare sub-menu band ho jate hain.</p>
-        <div id="admTree"></div>
+        <div class="grid-2">
+          <div class="form-group"><label>GST Billing?</label>
+            <select id="regGst" onchange="document.getElementById('gstinWrap').classList.toggle('hidden', this.value === 'No')">
+              <option value="Yes">Yes (GST)</option><option value="No">No (Non-GST)</option>
+            </select>
+          </div>
+          <div class="form-group" id="gstinWrap"><label>GSTIN Number</label><input type="text" id="regGstin" placeholder="Optional"></div>
+        </div>
+        <button class="btn btn-success" id="regBtn" onclick="registerShop()">Register & Create Database</button>
+        <div class="switch-link" onclick="toggleAuth('login')">Pehle se account hai? Login Karein</div>
       </div>
     </div>
   </div>
@@ -711,8 +684,6 @@
   let productsList = [], billsList = [], cart = [], purCart = [], lastSavedBill = null;
   let currentGstBills = [], lowStockItems = [];
   let barChartInst = null, pieChartInst = null;
-
-  if (session) initApp();
 
   function toggleAuth(mode) {
     document.getElementById("loginBox").classList.toggle("hidden", mode !== "login");
@@ -2020,6 +1991,9 @@
   }
 
   function logout() { localStorage.removeItem("erpSession"); location.reload(); }
+
+  // Start app only AFTER MENU_REGISTRY and all helpers are initialized
+  if (session) initApp();
 </script>
 </body>
 </html>
