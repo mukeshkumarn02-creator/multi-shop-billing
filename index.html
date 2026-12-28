@@ -91,6 +91,23 @@
       body.print-a4 #printArea { width: 100% !important; padding: 15px !important; }
     }
     #printArea { display: none; padding: 20px; background: white; }
+
+    /* Dynamic Menu + Admin */
+    .sidebar { overflow-y: auto; }
+    .nav-group { padding: 9px 14px; border-radius: 6px; cursor: pointer; margin-bottom: 4px; font-size: 13.5px; color: #e2e8f0; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .nav-group:hover { background: #334155; }
+    .nav-group .caret { font-size: 10px; transition: transform .2s; }
+    .nav-group.open .caret { transform: rotate(90deg); }
+    .nav-sub { display: none; margin: 0 0 6px 10px; padding-left: 8px; border-left: 2px solid #334155; }
+    .nav-sub.open { display: block; }
+    .nav-sub .nav-item { font-size: 13px; padding: 7px 12px; }
+    #adminScreen { position: fixed; inset: 0; background: var(--bg); z-index: 999; overflow: auto; padding: 20px; }
+    .adm-wrap { max-width: 900px; margin: 0 auto; }
+    .adm-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+    .adm-row.child { padding-left: 38px; background: #fafcff; }
+    .adm-row input[type=text] { flex: 1; padding: 6px 8px; }
+    .adm-row input[type=checkbox] { width: 18px; height: 18px; flex: none; }
+    .adm-row.off { opacity: .55; }
   </style>
 </head>
 <body>
@@ -105,6 +122,7 @@
     <button class="btn" id="loginBtn" onclick="loginShop()">Login</button>
     <div class="switch-link" style="color:#dc2626;" onclick="toggleAuth('forgot')">Password bhool gaye? Reset Karein</div>
     <div class="switch-link" onclick="toggleAuth('register')">Naya Shop hai? Free Register Karein</div>
+    <div class="switch-link" style="color:#64748b; font-weight:500; font-size:12px;" onclick="openAdmin()">Super Admin (Menu Control)</div>
   </div>
 
   <div id="forgotBox" class="auth-card hidden">
@@ -148,6 +166,42 @@
   </div>
 </div>
 
+<!-- ==================== SUPER ADMIN: SHOP MENU CONTROL ==================== -->
+<div id="adminScreen" class="hidden">
+  <div class="adm-wrap">
+    <div id="admLogin" class="auth-card" style="margin:60px auto;">
+      <h2>Super Admin Login</h2>
+      <div class="form-group"><label>Admin Password</label><input type="password" id="admPass" placeholder="Admin password"></div>
+      <button class="btn" id="admLoginBtn" onclick="adminLogin()">Login</button>
+      <div class="switch-link" onclick="closeAdmin()">Wapas jayein</div>
+    </div>
+    <div id="admPanel" class="hidden">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0; color:var(--primary);">Shop Menu Control</h2>
+        <button class="btn btn-danger btn-sm" onclick="closeAdmin()">Close</button>
+      </div>
+      <div class="card">
+        <div class="grid-2">
+          <div class="form-group"><label>Shop Mobile Number</label><input type="text" id="admMobile" placeholder="Shop ka registered mobile"></div>
+          <div style="align-self:end;"><button class="btn" onclick="adminLoadShop()">Load Shop Menu</button></div>
+        </div>
+        <div id="admShops" style="font-size:12px; color:#64748b;"></div>
+      </div>
+      <div class="card hidden" id="admEditor">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong id="admEditing"></strong>
+          <span>
+            <button class="btn btn-warn btn-sm" onclick="adminReset()">Reset Default</button>
+            <button class="btn btn-success btn-sm" onclick="adminSave()">Save Menu</button>
+          </span>
+        </div>
+        <p style="font-size:12px; color:#64748b;">Tick = menu dikhega. Naam badal sakte hain. &#9650;&#9660; se order badlein. Group band karne par uske saare sub-menu band ho jate hain.</p>
+        <div id="admTree"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ==================== MAIN APP ==================== -->
 <div id="appScreen" class="app-container hidden">
   <div class="sidebar no-print">
@@ -155,19 +209,7 @@
       <span id="sideShopName">My Shop</span>
       <small id="sideShopMeta">Retailer • Grocery</small>
     </div>
-    <div class="nav-item active" onclick="showTab('dashTab', this)">📊 Owner Dashboard</div>
-    <div class="nav-item" onclick="showTab('billingTab', this)">🧾 New Bill (POS)</div>
-    <div class="nav-item" onclick="showTab('historyTab', this)">📜 Bill History & WA</div>
-    <div class="nav-item" onclick="showTab('purchaseTab', this)">📥 Purchase Entry</div>
-    <div class="nav-item" onclick="showTab('productsTab', this)">📦 Products & Stock</div>
-    <div class="nav-item" onclick="showTab('returnTab', this)">🔄 Sales Return</div>
-    <div class="nav-item" onclick="showTab('khataTab', this)">📒 Parties Khata</div>
-    <div class="nav-item" onclick="showTab('cashbookTab', this)">💰 Cashbook</div>
-    <div class="nav-item" onclick="showTab('gstTab', this)">📑 GST Reports</div>
-    <div class="nav-item" onclick="showTab('stockReportTab', this)">⚠️ Stock & Reorder</div>
-    <div class="nav-item" onclick="showTab('importTab', this)">📂 Import / Shift Data</div>
-    <div class="nav-item" onclick="showTab('reportsTab', this)">📈 Profit & Reports</div>
-    <div class="nav-item" onclick="showTab('profileTab', this)">⚙️ Shop Profile & Logo</div>
+    <div id="dynNav"></div>
     <div style="margin-top:auto;">
       <button class="btn btn-danger" onclick="logout()">Logout</button>
     </div>
@@ -192,7 +234,7 @@
         <div id="dashLowStockAlert" class="low-stock-blink hidden">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="color:#b91c1c; font-size:15px;">🚨 LOW STOCK ALERT! Yeh items khatam hone wale hain:</strong>
-            <button class="btn btn-danger btn-sm" onclick="document.querySelectorAll('.nav-item')[9].click()">View & Print Order List →</button>
+            <button class="btn btn-danger btn-sm" onclick="gotoTab('stockReportTab')">View & Print Order List →</button>
           </div>
           <div id="dashLowStockList" style="margin-top:8px;"></div>
         </div>
@@ -214,10 +256,10 @@
             <button class="btn btn-sm" onclick="loadDashboard()">🔄 Refresh Dashboard</button>
           </div>
           <div class="grid-4" style="margin-top:15px;">
-            <button class="btn" onclick="document.querySelectorAll('.nav-item')[1].click()">+ New Sale Bill</button>
-            <button class="btn btn-success" onclick="document.querySelectorAll('.nav-item')[3].click()">+ Add Purchase</button>
-            <button class="btn btn-warn" onclick="document.querySelectorAll('.nav-item')[11].click()">📈 Profit Report</button>
-            <button class="btn" style="background:#475569;" onclick="document.querySelectorAll('.nav-item')[12].click()">⚙️ Shop Profile</button>
+            <button class="btn" onclick="gotoTab('billingTab')">+ New Sale Bill</button>
+            <button class="btn btn-success" onclick="gotoTab('purchaseTab')">+ Add Purchase</button>
+            <button class="btn btn-warn" onclick="gotoTab('reportsTab')">📈 Profit Report</button>
+            <button class="btn" style="background:#475569;" onclick="gotoTab('profileTab')">⚙️ Shop Profile</button>
           </div>
         </div>
 
@@ -758,6 +800,7 @@
     }
 
     applyCategoryUI();
+    loadMenuConfig();
     loadDashboard();
     loadProducts();
     renderHeldBills();
@@ -776,11 +819,13 @@
   }
 
   function showTab(tabId, el) {
+    if (!isTabAllowed(tabId)) return;
     ["dashTab", "billingTab", "historyTab", "purchaseTab", "productsTab", "returnTab", "khataTab", "cashbookTab", "gstTab", "stockReportTab", "importTab", "reportsTab", "profileTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
     document.getElementById(tabId).classList.remove("hidden");
+    currentTab = tabId;
     document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
-    el.classList.add("active");
-    document.getElementById("pageTitle").innerText = el.innerText;
+    const navEl = document.querySelector('.nav-item[data-tab="' + tabId + '"]');
+    if (navEl) { navEl.classList.add("active"); document.getElementById("pageTitle").innerText = navEl.innerText.trim(); }
     if (tabId === "dashTab") loadDashboard();
     if (tabId === "billingTab") setTimeout(() => document.getElementById("barcodeInput").focus(), 100);
     if (tabId === "historyTab") loadBills();
@@ -1681,6 +1726,210 @@
       loadProfileForm();
     }
     btn.disabled = false; btn.innerText = "💾 Save Profile Changes";
+  }
+
+
+  // ==================== MENU / SUB-MENU CONTROL SYSTEM ====================
+  // Menu registry: groups (sub-menus) -> tabs. Leaf id == tab div id.
+  const MENU_REGISTRY = [
+    { id: "dashTab", icon: "\u{1F4CA}", label: "Owner Dashboard" },
+    { id: "g_sales", icon: "\u{1F9FE}", label: "Sales", children: [
+      { id: "billingTab", icon: "\u{1F9FE}", label: "New Bill (POS)" },
+      { id: "historyTab", icon: "\u{1F4DC}", label: "Bill History & WA" },
+      { id: "returnTab", icon: "\u{1F504}", label: "Sales Return" } ] },
+    { id: "g_stock", icon: "\u{1F4E6}", label: "Purchase & Stock", children: [
+      { id: "purchaseTab", icon: "\u{1F4E5}", label: "Purchase Entry" },
+      { id: "productsTab", icon: "\u{1F4E6}", label: "Products & Stock" },
+      { id: "stockReportTab", icon: "\u26A0\uFE0F", label: "Stock & Reorder" } ] },
+    { id: "g_acc", icon: "\u{1F4B0}", label: "Accounts", children: [
+      { id: "khataTab", icon: "\u{1F4D2}", label: "Parties Khata" },
+      { id: "cashbookTab", icon: "\u{1F4B0}", label: "Cashbook" } ] },
+    { id: "g_rep", icon: "\u{1F4C8}", label: "Reports", children: [
+      { id: "gstTab", icon: "\u{1F4D1}", label: "GST Reports" },
+      { id: "reportsTab", icon: "\u{1F4C8}", label: "Profit & Reports" } ] },
+    { id: "g_set", icon: "\u2699\uFE0F", label: "Settings", children: [
+      { id: "importTab", icon: "\u{1F4C2}", label: "Import / Shift Data" },
+      { id: "profileTab", icon: "\u2699\uFE0F", label: "Shop Profile & Logo" } ] }
+  ];
+  let currentTab = null;
+  const openGroups = new Set();
+
+  function esc(t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+
+  function sortByOrder(arr, ord) {
+    const o = ord || [];
+    return arr.map((x, i) => [x, i]).sort((a, b) => {
+      const ia = o.indexOf(a[0].id), ib = o.indexOf(b[0].id);
+      return ((ia < 0 ? 1000 + a[1] : ia) - (ib < 0 ? 1000 + b[1] : ib));
+    }).map(x => x[0]);
+  }
+
+  // Returns the effective (visible) menu tree for a config
+  function buildMenu(cfg) {
+    cfg = cfg || {};
+    const hidden = new Set(cfg.hidden || []), labels = cfg.labels || {}, order = cfg.order || {};
+    const out = [];
+    sortByOrder(MENU_REGISTRY, order.root).forEach(g => {
+      if (hidden.has(g.id)) return;
+      if (!g.children) { out.push({ id: g.id, icon: g.icon, label: labels[g.id] || g.label, tab: g.id }); return; }
+      const kids = sortByOrder(g.children, order[g.id]).filter(c => !hidden.has(c.id))
+        .map(c => ({ id: c.id, icon: c.icon, label: labels[c.id] || c.label, tab: c.id }));
+      if (kids.length) out.push({ id: g.id, icon: g.icon, label: labels[g.id] || g.label, children: kids });
+    });
+    return out;
+  }
+
+  function allowedTabs() {
+    const t = [];
+    buildMenu(session && session.menuConfig).forEach(g => { if (g.children) g.children.forEach(c => t.push(c.tab)); else t.push(g.tab); });
+    return t;
+  }
+  function isTabAllowed(tabId) { return allowedTabs().includes(tabId); }
+
+  function gotoTab(tabId) {
+    if (!isTabAllowed(tabId)) return alert("Yeh menu aapke shop ke liye enable nahi hai.");
+    showTab(tabId, null);
+    const g = MENU_REGISTRY.find(x => x.children && x.children.some(c => c.id === tabId));
+    if (g) { openGroups.add(g.id); renderMenu(); }
+  }
+
+  function renderMenu() {
+    const nav = document.getElementById("dynNav");
+    if (!nav) return;
+    const menu = buildMenu(session && session.menuConfig);
+    nav.innerHTML = "";
+    menu.forEach(g => {
+      if (!g.children) {
+        const d = document.createElement("div");
+        d.className = "nav-item"; d.dataset.tab = g.tab; d.textContent = g.icon + " " + g.label;
+        d.onclick = () => showTab(g.tab, d); nav.appendChild(d); return;
+      }
+      const hasCur = g.children.some(c => c.tab === currentTab);
+      const isOpen = openGroups.has(g.id) || hasCur;
+      const head = document.createElement("div");
+      head.className = "nav-group" + (isOpen ? " open" : "");
+      head.innerHTML = "<span></span><span class='caret'>&#9654;</span>";
+      head.firstChild.textContent = g.icon + " " + g.label;
+      const sub = document.createElement("div");
+      sub.className = "nav-sub" + (isOpen ? " open" : "");
+      head.onclick = () => {
+        const o = !sub.classList.contains("open");
+        sub.classList.toggle("open", o); head.classList.toggle("open", o);
+        if (o) openGroups.add(g.id); else openGroups.delete(g.id);
+      };
+      g.children.forEach(c => {
+        const d = document.createElement("div");
+        d.className = "nav-item"; d.dataset.tab = c.tab; d.textContent = c.icon + " " + c.label;
+        d.onclick = () => showTab(c.tab, d); sub.appendChild(d);
+      });
+      nav.appendChild(head); nav.appendChild(sub);
+    });
+    const allowed = allowedTabs();
+    if (!currentTab || !allowed.includes(currentTab)) { if (allowed.length) showTab(allowed[0], null); }
+    else { const n = nav.querySelector('.nav-item[data-tab="' + currentTab + '"]'); if (n) n.classList.add("active"); }
+  }
+
+  function loadMenuConfig() {
+    const key = "erpMenuCfg_" + session.mobile;
+    try { session.menuConfig = JSON.parse(localStorage.getItem(key)) || null; } catch (e) { session.menuConfig = null; }
+    renderMenu();
+    apiCall({ action: "getMenuConfig", mobile: session.mobile }).then(d => {
+      if (d && d.status === "success") {
+        session.menuConfig = d.config || null;
+        localStorage.setItem(key, JSON.stringify(session.menuConfig));
+        renderMenu();
+      }
+    }).catch(() => {});
+  }
+
+  // ---------- Super Admin panel ----------
+  let admPass = "", admCfg = null, admMobile = "";
+  function openAdmin() { document.getElementById("adminScreen").classList.remove("hidden"); }
+  function closeAdmin() { document.getElementById("adminScreen").classList.add("hidden"); }
+
+  async function adminLogin() {
+    const p = document.getElementById("admPass").value;
+    if (!p) return alert("Password daalein");
+    const b = document.getElementById("admLoginBtn"); b.disabled = true;
+    try {
+      const d = await apiCall({ action: "adminLogin", adminPassword: p });
+      if (d.status === "success") {
+        admPass = p;
+        document.getElementById("admLogin").classList.add("hidden");
+        document.getElementById("admPanel").classList.remove("hidden");
+        adminListShops();
+      } else alert(d.message || "Login failed");
+    } catch (e) { alert("Error: " + e.message); }
+    b.disabled = false;
+  }
+
+  async function adminListShops() {
+    try {
+      const d = await apiCall({ action: "listMenuConfigs", adminPassword: admPass });
+      const box = document.getElementById("admShops");
+      if (d.status === "success" && d.mobiles && d.mobiles.length)
+        box.innerHTML = "Registered shops (click to edit menu): " + d.mobiles.map(m => "<a href='#' onclick=\"document.getElementById('admMobile').value='" + esc(m) + "'; adminLoadShop(); return false;\">" + esc(m) + "</a>").join(", ");
+    } catch (e) {}
+  }
+
+  async function adminLoadShop() {
+    const mobile = document.getElementById("admMobile").value.trim();
+    if (!mobile) return alert("Mobile number daalein");
+    const d = await apiCall({ action: "getMenuConfig", mobile });
+    if (d.status !== "success") return alert(d.message || "Load failed");
+    admMobile = mobile;
+    const c = d.config || {};
+    admCfg = { hidden: c.hidden || [], labels: c.labels || {}, order: c.order || {} };
+    document.getElementById("admEditing").innerText = "Editing menu: " + mobile;
+    document.getElementById("admEditor").classList.remove("hidden");
+    adminRender();
+  }
+
+  function admOrdered(arr, key) { return sortByOrder(arr, admCfg.order[key]); }
+  function admRow(it, key, idx, len, child) {
+    const off = admCfg.hidden.includes(it.id);
+    const lbl = admCfg.labels[it.id] != null ? admCfg.labels[it.id] : it.label;
+    return "<div class='adm-row" + (child ? " child" : "") + (off ? " off" : "") + "'>" +
+      "<input type='checkbox' " + (off ? "" : "checked") + " onchange=\"admToggle('" + it.id + "')\">" +
+      "<span>" + it.icon + "</span><input type='text' value=\"" + esc(lbl) + "\" oninput=\"admLabel('" + it.id + "', this.value)\">" +
+      "<button class='btn btn-sm' style='background:#64748b' " + (idx === 0 ? "disabled" : "") + " onclick=\"admMove('" + key + "','" + it.id + "',-1)\">&#9650;</button>" +
+      "<button class='btn btn-sm' style='background:#64748b' " + (idx === len - 1 ? "disabled" : "") + " onclick=\"admMove('" + key + "','" + it.id + "',1)\">&#9660;</button></div>";
+  }
+  function adminRender() {
+    let h = "";
+    const roots = admOrdered(MENU_REGISTRY, "root");
+    roots.forEach((g, i) => {
+      h += admRow(g, "root", i, roots.length, false);
+      if (g.children) { const k = admOrdered(g.children, g.id); k.forEach((c, j) => { h += admRow(c, g.id, j, k.length, true); }); }
+    });
+    document.getElementById("admTree").innerHTML = h;
+  }
+  function admToggle(id) {
+    const i = admCfg.hidden.indexOf(id);
+    if (i >= 0) admCfg.hidden.splice(i, 1); else admCfg.hidden.push(id);
+    adminRender();
+  }
+  function admLabel(id, v) { admCfg.labels[id] = v; }
+  function admMove(key, id, dir) {
+    const list = key === "root" ? MENU_REGISTRY : MENU_REGISTRY.find(g => g.id === key).children;
+    const ids = admOrdered(list, key).map(x => x.id);
+    const i = ids.indexOf(id), j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    admCfg.order[key] = ids; adminRender();
+  }
+  function adminReset() {
+    if (!confirm("Is shop ka menu default par reset karein?")) return;
+    admCfg = { hidden: [], labels: {}, order: {} }; adminRender();
+  }
+  async function adminSave() {
+    const labels = {};
+    const def = {}; MENU_REGISTRY.forEach(g => { def[g.id] = g.label; (g.children || []).forEach(c => def[c.id] = c.label); });
+    Object.keys(admCfg.labels).forEach(k => { const v = (admCfg.labels[k] || "").trim(); if (v && v !== def[k]) labels[k] = v; });
+    const cfg = { hidden: admCfg.hidden, labels, order: admCfg.order };
+    const d = await apiCall({ action: "saveMenuConfig", adminPassword: admPass, mobile: admMobile, config: cfg });
+    alert(d.message || (d.status === "success" ? "Menu saved!" : "Save failed"));
+    if (d.status === "success") adminListShops();
   }
 
   function logout() { localStorage.removeItem("erpSession"); location.reload(); }
