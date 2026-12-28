@@ -101,13 +101,20 @@
 
     @media print {
       @page { size: A4 portrait; margin: 6mm; }
-      .sidebar, .topbar, .no-print { display: none !important; }
+      html, body, .app-container, .main-content, .page-body, .card, #printArea {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; height: auto !important; }
+      .sidebar, .topbar, .no-print, #uiModalBackdrop, #bkSettleBackdrop, #bkCancelBackdrop { display: none !important; }
       .main-content, .page-body, .card { padding: 0; margin: 0; box-shadow: none; border: none; }
-      #printArea { display: block !important; }
+      #printArea { display: block !important; background: #ffffff !important; }
       body.print-thermal #printArea { width: 78mm !important; font-size: 11px !important; padding: 4px !important; margin: 0 !important; }
       body.print-thermal #printArea table { font-size: 10px !important; }
       body.print-thermal .inv-box { border: none; padding: 2px; }
-      body.print-a5 #printArea { width: 100% !important; max-width: 196mm !important; max-height: 138mm !important; overflow: hidden; padding: 4mm !important; border-bottom: 1.5px dashed #64748b !important; page-break-inside: avoid; box-sizing: border-box; }
+      body.print-a5 #printArea { width: 100% !important; max-width: 196mm !important; max-height: 138mm !important; overflow: hidden; padding: 4mm !important; border: none !important; page-break-inside: avoid; box-sizing: border-box; }
       body.print-a5 #printArea .inv-box { padding: 10px 14px !important; border-width: 1.5px !important; }
       body.print-a5 #printArea .inv-header { padding-bottom: 7px !important; margin-bottom: 8px !important; }
       body.print-a5 #printArea table { margin-top: 6px !important; font-size: 12px !important; }
