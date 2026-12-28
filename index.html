@@ -16,17 +16,23 @@
     body { margin: 0; background: var(--bg); color: #334155; }
     .hidden { display: none !important; }
 
-    /* Auth Screen - Compact Split Card */
+    /* Auth Screen - Compact Split Card with Full Visible Text */
     .auth-wrap { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; background: linear-gradient(135deg, #dbeafe 0%, #f1f5f9 55%, #fef3c7 100%); }
-    .auth-shell { display: flex; width: 100%; max-width: 860px; min-height: 460px; background: var(--white); border-radius: 18px; overflow: hidden; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16); border: 1px solid #e2e8f0; }
-    .auth-banner { flex: 1.2; background: #0f3561 url('login-bg.jpg') left center / 160% auto no-repeat; position: relative; min-height: 360px; }
-    .auth-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(15, 53, 97, 0.25), transparent 35%); pointer-events: none; }
-    .auth-side { flex: 0.9; display: flex; align-items: center; justify-content: center; padding: 28px 26px; background: var(--white); }
-    .auth-card { width: 100%; max-width: 340px; padding: 0; background: transparent; box-shadow: none; border: none; }
+    .auth-shell { display: flex; flex-direction: column; width: 100%; max-width: 900px; background: var(--white); border-radius: 18px; overflow: hidden; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.18); border: 1px solid #cbd5e1; }
+    .auth-main { display: flex; align-items: stretch; }
+    .auth-banner { flex: 0 0 510px; background: #0f3561; display: flex; align-items: center; }
+    .auth-banner img { width: 100%; height: auto; display: block; }
+    .auth-side { flex: 1; display: flex; align-items: center; justify-content: center; padding: 26px 28px; background: var(--white); }
+    .auth-card { width: 100%; max-width: 330px; padding: 0; background: transparent; box-shadow: none; border: none; }
     .auth-card h2 { margin: 0 0 14px; color: var(--primary); text-align: center; font-size: 21px; }
-    @media (max-width: 768px) {
-      .auth-shell { flex-direction: column; max-width: 420px; min-height: 0; }
-      .auth-banner { flex: none; min-height: 200px; background-size: 165% auto; background-position: left 20%; }
+    .auth-footer { background: linear-gradient(90deg, #0b2a52 0%, #0f3d75 100%); color: #ffffff; border-top: 3px solid #f8c638; padding: 10px 16px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 18px; font-size: 13px; }
+    .auth-footer strong { color: #fde047; }
+    .auth-footer a { color: #ffffff; text-decoration: none; font-weight: 600; }
+    .auth-footer a:hover { color: #fde047; text-decoration: underline; }
+    @media (max-width: 820px) {
+      .auth-shell { max-width: 460px; }
+      .auth-main { flex-direction: column; }
+      .auth-banner { flex: none; width: 100%; }
       .auth-side { padding: 22px 20px; }
     }
     .form-group { margin-bottom: 12px; }
@@ -130,9 +136,10 @@
 <!-- ==================== AUTH SCREEN ==================== -->
 <div id="authScreen" class="auth-wrap">
   <div class="auth-shell">
-    <div class="auth-banner"></div>
-    <div class="auth-side">
-      <div id="loginBox" class="auth-card">
+    <div class="auth-main">
+      <div class="auth-banner"><img src="login-hero.jpg" alt="Multiple Shop Billing Software"></div>
+      <div class="auth-side">
+        <div id="loginBox" class="auth-card">
         <img id="loginShopLogo" src="" alt="Shop Logo" style="max-height:70px; max-width:150px; display:none; margin:0 auto 10px; object-fit:contain;">
         <h2 id="loginHeading">Shop ERP Login</h2>
         <div class="form-group"><label>Mobile Number</label><input type="text" id="loginMobile" placeholder="10-digit mobile number"></div>
@@ -182,6 +189,12 @@
         <button class="btn btn-success" id="regBtn" onclick="registerShop()">Register & Create Database</button>
         <div class="switch-link" onclick="toggleAuth('login')">Pehle se account hai? Login Karein</div>
       </div>
+    </div>
+    </div>
+    <div class="auth-footer">
+      <span>Powered by: <strong>SoumyaInfotech</strong></span>
+      <span>&#128222; Contact for Support: <strong>9776016457</strong></span>
+      <span>&#127760; Web: <a href="https://www.stardot.co.in" target="_blank" rel="noopener">www.stardot.co.in</a></span>
     </div>
   </div>
 </div>
@@ -273,8 +286,10 @@
               <div class="form-group"><label>Bill Type</label>
                 <select id="billType" onchange="renderCart()"><option value="GST">Tax Invoice (GST)</option><option value="Non-GST">Estimate / Non-GST</option></select>
               </div>
-              <div class="form-group"><label>Customer Name <small style="color:#dc2626;">(*Udhaar par Zaroori)</small></label><input type="text" id="custName" placeholder="Walk-in Customer"></div>
-              <div class="form-group"><label>Customer Mobile <small style="color:#dc2626;">(*Udhaar par Zaroori)</small></label><input type="text" id="custMobile" placeholder="10-digit Mobile"></div>
+              <div class="form-group"><label>Customer Name <small style="color:#dc2626;">(*Udhaar par Zaroori)</small></label><input type="text" id="custName" list="custNameList" placeholder="Walk-in / Type to Auto-fill" oninput="autoFillCustByName()"></div>
+              <div class="form-group"><label>Customer Mobile <small style="color:#dc2626;">(*Udhaar par Zaroori)</small></label><input type="text" id="custMobile" list="custMobileList" placeholder="10-digit Mobile (Auto-fill)" oninput="autoFillCustByMobile()"></div>
+              <datalist id="custNameList"></datalist>
+              <datalist id="custMobileList"></datalist>
               <div class="form-group"><label>Payment Mode</label>
                 <select id="payMode"><option value="Cash">Cash</option><option value="UPI">UPI / Online</option><option value="Bank">Bank Transfer</option></select>
               </div>
@@ -416,9 +431,12 @@
         </div>
 
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <h3 style="margin:0;">Stock List</h3>
-            <button class="btn btn-sm" onclick="loadProducts()">🔄 Refresh</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="btn btn-warn btn-sm" onclick="printProductsStock()">&#128424; Print Stock List</button>
+              <button class="btn btn-sm" onclick="loadProducts()">&#128260; Refresh</button>
+            </div>
           </div>
           <table>
             <thead>
@@ -428,6 +446,38 @@
               </tr>
             </thead>
             <tbody id="prodListBody"><tr><td colspan="8" style="text-align:center;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB: PERMANENT CUSTOMERS MANAGEMENT -->
+      <div id="customersTab" class="hidden">
+        <div class="card">
+          <h3 style="margin-top:0;">&#128101; Add / Edit Permanent Customer</h3>
+          <input type="hidden" id="cmEditId">
+          <div class="grid-4">
+            <div class="form-group"><label>Customer Name *</label><input type="text" id="cmName" placeholder="Full Name"></div>
+            <div class="form-group"><label>Mobile Number *</label><input type="text" id="cmMobile" placeholder="10-digit Mobile"></div>
+            <div class="form-group"><label>Address</label><input type="text" id="cmAddress" placeholder="Optional"></div>
+            <div class="form-group"><label>GSTIN</label><input type="text" id="cmGstin" placeholder="Optional"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-success" style="max-width:200px; margin:0;" id="cmSaveBtn" onclick="saveCustomerForm()">&#10004; Save Customer</button>
+            <button class="btn" style="max-width:140px; margin:0; background:#64748b;" onclick="clearCustomerForm()">Clear</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h3 style="margin:0;">Permanent Customers List (<span id="cmCount">0</span>)</h3>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" id="cmSearch" placeholder="Search Name / Mobile..." style="width:220px; padding:7px 10px;" oninput="renderCustomers()">
+              <button class="btn btn-sm" onclick="loadCustomers(true)">&#128260; Refresh</button>
+            </div>
+          </div>
+          <p style="font-size:12px; color:#64748b; margin:6px 0 0;">Yahan save kiye gaye permanent customers Billing (POS) me Mobile ya Name type karte hi <strong>auto-fill</strong> ho jate hain.</p>
+          <table>
+            <thead><tr><th>Name</th><th>Mobile</th><th>Address</th><th>GSTIN</th><th style="width:210px;">Action</th></tr></thead>
+            <tbody id="cmBody"><tr><td colspan="5" style="text-align:center; color:#94a3b8;">Koi customer save nahi hai</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -464,9 +514,19 @@
           <button class="btn btn-success" style="max-width:240px;" id="kpBtn" onclick="saveKhataPayment()">✔ Receive / Save Payment</button>
         </div>
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3 style="margin:0;">Parties Khata Ledger</h3>
-            <button class="btn btn-sm" onclick="loadKhata()">🔄 Refresh</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h3 style="margin:0;">Parties Khata Register</h3>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="khataSearch" placeholder="Search Party / Mobile..." style="width:180px; padding:6px 8px; font-size:12.5px;" oninput="renderKhata()">
+              <select id="khataFilter" style="width:auto; padding:6px 8px; font-size:12.5px;" onchange="renderKhata()">
+                <option value="all">All Parties</option>
+                <option value="due">Pending Udhaar (+)</option>
+                <option value="pay">Advance / Pay (-)</option>
+                <option value="settled">Settled (₹0)</option>
+              </select>
+              <button class="btn btn-warn btn-sm" onclick="printKhataRegister()">&#128424; Print Register</button>
+              <button class="btn btn-sm" onclick="loadKhata()">&#128260; Refresh</button>
+            </div>
           </div>
           <table>
             <thead><tr><th>Party Name</th><th>Type</th><th>Total Udhaar (+)</th><th>Total Jama / Paid (-)</th><th>Net Balance</th><th>Action</th></tr></thead>
@@ -493,9 +553,16 @@
           <button class="btn btn-success" style="max-width:220px;" id="cbBtn" onclick="addCashEntry()">+ Save Entry</button>
         </div>
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <h3 style="margin:0;">Cashbook Ledger</h3>
-            <button class="btn btn-sm" onclick="loadCashbook()">🔄 Refresh</button>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <input type="date" id="cbFrom" title="From Date" style="width:auto; padding:6px 8px; font-size:12.5px;" onchange="renderCashbook()">
+              <span style="font-size:12px; color:#64748b;">se</span>
+              <input type="date" id="cbTo" title="To Date" style="width:auto; padding:6px 8px; font-size:12.5px;" onchange="renderCashbook()">
+              <button class="btn btn-sm" style="background:#64748b;" onclick="clearCashbookFilter()">Clear</button>
+              <button class="btn btn-warn btn-sm" onclick="printCashbook()">&#128424; Print Cashbook</button>
+              <button class="btn btn-sm" onclick="loadCashbook()">&#128260; Refresh</button>
+            </div>
           </div>
           <table>
             <thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th>Cash In/Out</th><th>Bank/UPI In/Out</th></tr></thead>
@@ -786,6 +853,7 @@
     loadMenuConfig();
     loadDashboard();
     loadProducts();
+    loadCustomers();
     renderHeldBills();
 
     // Auto-Sync latest Cloud Logo & Address
@@ -803,7 +871,7 @@
 
   function showTab(tabId, el) {
     if (!isTabAllowed(tabId)) return;
-    ["dashTab", "billingTab", "historyTab", "purchaseTab", "productsTab", "returnTab", "khataTab", "cashbookTab", "gstTab", "stockReportTab", "importTab", "reportsTab", "profileTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
+    ["dashTab", "billingTab", "customersTab", "historyTab", "purchaseTab", "productsTab", "returnTab", "khataTab", "cashbookTab", "gstTab", "stockReportTab", "importTab", "reportsTab", "profileTab"].forEach(t => document.getElementById(t).classList.add("hidden"));
     document.getElementById(tabId).classList.remove("hidden");
     currentTab = tabId;
     document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
@@ -812,6 +880,7 @@
     if (tabId === "dashTab") loadDashboard();
     if (tabId === "billingTab") setTimeout(() => document.getElementById("barcodeInput").focus(), 100);
     if (tabId === "historyTab") loadBills();
+    if (tabId === "customersTab") { loadCustomers(); renderCustomers(); }
     if (tabId === "khataTab") loadKhata();
     if (tabId === "cashbookTab") loadCashbook();
     if (tabId === "gstTab") loadGstReport();
@@ -1395,35 +1464,187 @@
     alert(data.message); btn.disabled = false; btn.innerText = "🔄 Save Return & Stock Plus"; loadProducts();
   }
 
+  let khataRawData = [], khataSummary = [];
+
+  function getFilteredKhata() {
+    const q = ((document.getElementById("khataSearch") || {}).value || "").trim().toLowerCase();
+    const flt = ((document.getElementById("khataFilter") || {}).value || "all");
+    return khataSummary.filter(p => {
+      const net = Number(p.net.toFixed(2));
+      if (flt === "due" && net <= 0) return false;
+      if (flt === "pay" && net >= 0) return false;
+      if (flt === "settled" && net !== 0) return false;
+      if (q && !(p.name + " " + (p.mobile || "") + " " + (p.type || "")).toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function renderKhata() {
+    const tbody = document.getElementById("khataBody");
+    const parties = getFilteredKhata();
+    tbody.innerHTML = parties.length ? "" : "<tr><td colspan='6' style='text-align:center;'>Koi entry nahi hai</td></tr>";
+    parties.forEach(p => {
+      const net = Number(p.net.toFixed(2));
+      const safeName = esc(p.name).replace(/'/g, "\\'");
+      let actionBtn = `<span style="color:#16a34a; font-weight:600;">Settled ✔</span> <button class="btn btn-danger btn-sm" onclick="deleteSettledParty('${safeName}')">🗑️ Delete</button>`;
+      if (net > 0) actionBtn = `<button class="btn btn-success btn-sm" onclick="prefillKhataPay('${safeName}', ${net}, 'Receive')">💵 Receive</button>`;
+      else if (net < 0) actionBtn = `<button class="btn btn-warn btn-sm" onclick="prefillKhataPay('${safeName}', ${Math.abs(net)}, 'Pay')">💸 Pay</button>`;
+      actionBtn += ` <button class="btn btn-sm" style="background:#475569;" onclick="printPartyKhata('${safeName}')">🖨️ Statement</button>`;
+
+      tbody.innerHTML += `<tr>
+        <td><strong>${esc(p.name)}</strong>${p.mobile ? `<br><small style="color:#64748b;">${esc(p.mobile)}</small>` : ""}</td><td>${esc(p.type)}</td>
+        <td style="color:#dc2626;">₹${p.udhaar.toFixed(2)}</td>
+        <td style="color:#16a34a;">₹${p.advance.toFixed(2)}</td>
+        <td><strong>₹${net.toFixed(2)}</strong></td><td>${actionBtn}</td>
+      </tr>`;
+    });
+  }
+
+  function printKhataRegister() {
+    const list = getFilteredKhata();
+    if (!list.length) return alert("Print karne ke liye koi party entry nahi hai!");
+    let totU = 0, totA = 0, totN = 0;
+    const rowsHtml = list.map((p, i) => {
+      const net = Number(p.net.toFixed(2));
+      totU += p.udhaar; totA += p.advance; totN += net;
+      return `<tr><td>${i + 1}</td><td><strong>${esc(p.name)}</strong>${p.mobile ? " (" + esc(p.mobile) + ")" : ""}</td><td>${esc(p.type)}</td>
+        <td style="text-align:right; color:#dc2626;">₹${p.udhaar.toFixed(2)}</td>
+        <td style="text-align:right; color:#16a34a;">₹${p.advance.toFixed(2)}</td>
+        <td style="text-align:right;"><strong>₹${net.toFixed(2)}</strong></td></tr>`;
+    }).join("");
+    const fltLabel = { all: "All Parties", due: "Pending Udhaar (+)", pay: "Advance / Pay (-)", settled: "Settled" }[document.getElementById("khataFilter").value] || "All";
+    const logoHtml = session.logo ? `<img class="inv-logo" src="${session.logo}" alt="Logo">` : "";
+    document.getElementById("printArea").innerHTML = `
+      <div class="inv-box">
+        <div class="inv-header">
+          <div>
+            <h2 style="margin:0; color:#1a73e8;">${esc(session.shopName)}</h2>
+            <div style="font-size:12px; color:#475569;">${esc(session.address || "")} | Mob: ${esc(session.mobile || "")}</div>
+          </div>
+          ${logoHtml}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:15px;">Udhaar Khata Register (${esc(fltLabel)})</strong>
+          <span style="font-size:12px; color:#334155;">Date: <strong>${new Date().toLocaleDateString("en-IN")}</strong></span>
+        </div>
+        <table>
+          <thead><tr><th style="width:36px;">SL</th><th>Party Name / Mobile</th><th>Type</th><th style="text-align:right;">Udhaar (+)</th><th style="text-align:right;">Jama / Paid (-)</th><th style="text-align:right;">Net Balance</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="summary-box" style="margin-top:12px;">
+          <div class="summary-row"><span>Total Udhaar (+):</span><strong style="color:#dc2626;">₹${totU.toFixed(2)}</strong></div>
+          <div class="summary-row"><span>Total Jama / Paid (-):</span><strong style="color:#16a34a;">₹${totA.toFixed(2)}</strong></div>
+          <div class="summary-row summary-total"><span>Net Market Balance:</span><span>₹${totN.toFixed(2)}</span></div>
+        </div>
+      </div>`;
+    document.body.className = "print-a4";
+    window.print();
+    setTimeout(() => { document.body.className = ""; }, 500);
+  }
+
+  function printPartyKhata(partyName) {
+    const key = String(partyName || "").trim().toLowerCase();
+    const entries = khataRawData.filter(k => String(k.name || "").trim().toLowerCase() === key);
+    if (!entries.length) return alert("Is party ki koi entry nahi mili!");
+    let totU = 0, totA = 0, running = 0;
+    const rowsHtml = entries.map(e => {
+      const u = Number(e.udhaar) || 0, a = Number(e.advance) || 0;
+      totU += u; totA += a; running += Number(e.net) || 0;
+      return `<tr><td>${esc(e.id || "-")}</td><td>${esc(e.type || "-")}</td>
+        <td style="text-align:right; color:#dc2626;">${u > 0 ? "₹" + u.toFixed(2) : "-"}</td>
+        <td style="text-align:right; color:#16a34a;">${a > 0 ? "₹" + a.toFixed(2) : "-"}</td>
+        <td style="text-align:right;"><strong>₹${running.toFixed(2)}</strong></td></tr>`;
+    }).join("");
+    const mob = (entries.find(x => x.mobile) || {}).mobile || "";
+    const logoHtml = session.logo ? `<img class="inv-logo" src="${session.logo}" alt="Logo">` : "";
+    document.getElementById("printArea").innerHTML = `
+      <div class="inv-box">
+        <div class="inv-header">
+          <div>
+            <h2 style="margin:0; color:#1a73e8;">${esc(session.shopName)}</h2>
+            <div style="font-size:12px; color:#475569;">${esc(session.address || "")} | Mob: ${esc(session.mobile || "")}</div>
+          </div>
+          ${logoHtml}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div><strong style="font-size:15px;">Party Khata Statement: ${esc(partyName)}</strong>${mob ? `<div style="font-size:12px; color:#475569;">Mobile: ${esc(mob)}</div>` : ""}</div>
+          <span style="font-size:12px; color:#334155;">Date: <strong>${new Date().toLocaleDateString("en-IN")}</strong></span>
+        </div>
+        <table>
+          <thead><tr><th>Entry ID</th><th>Type</th><th style="text-align:right;">Udhaar (+)</th><th style="text-align:right;">Jama / Paid (-)</th><th style="text-align:right;">Balance</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="summary-box" style="margin-top:12px;">
+          <div class="summary-row"><span>Total Udhaar (+):</span><strong style="color:#dc2626;">₹${totU.toFixed(2)}</strong></div>
+          <div class="summary-row"><span>Total Jama / Paid (-):</span><strong style="color:#16a34a;">₹${totA.toFixed(2)}</strong></div>
+          <div class="summary-row summary-total"><span>Net Balance Due:</span><span>₹${running.toFixed(2)}</span></div>
+        </div>
+      </div>`;
+    document.body.className = "print-a4";
+    window.print();
+    setTimeout(() => { document.body.className = ""; }, 500);
+  }
+
+  function printProductsStock() {
+    if (!productsList || !productsList.length) return alert("Print karne ke liye koi product nahi hai!");
+    const cfg = CATEGORY_FIELDS[session.category] || { l1: "Brand", l2: "Spec" };
+    let totQty = 0, totPurVal = 0, totSaleVal = 0;
+    const rowsHtml = productsList.map((p, i) => {
+      const stk = Number(p.stock) || 0, pr = Number(p.purRate) || 0, sr = Number(p.rate) || 0;
+      totQty += stk; totPurVal += stk * pr; totSaleVal += stk * sr;
+      const low = stk <= (Number(p.minStock) || 5);
+      return `<tr><td>${i + 1}</td><td>${esc(p.id)}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.extra1 || "-")}</td>
+        <td style="text-align:right;">${p.gst || 0}%</td>
+        <td style="text-align:right;">₹${pr.toFixed(2)}</td>
+        <td style="text-align:right;">₹${sr.toFixed(2)}</td>
+        <td style="text-align:right;${low ? " color:#dc2626; font-weight:700;" : ""}">${stk} ${esc(p.unit || "Pcs")}</td></tr>`;
+    }).join("");
+    const logoHtml = session.logo ? `<img class="inv-logo" src="${session.logo}" alt="Logo">` : "";
+    document.getElementById("printArea").innerHTML = `
+      <div class="inv-box">
+        <div class="inv-header">
+          <div>
+            <h2 style="margin:0; color:#1a73e8;">${esc(session.shopName)}</h2>
+            <div style="font-size:12px; color:#475569;">${esc(session.address || "")} | Mob: ${esc(session.mobile || "")}</div>
+          </div>
+          ${logoHtml}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:15px;">Products & Stock List</strong>
+          <span style="font-size:12px; color:#334155;">Date: <strong>${new Date().toLocaleDateString("en-IN")}</strong> | Total Items: <strong>${productsList.length}</strong></span>
+        </div>
+        <table>
+          <thead><tr><th style="width:32px;">SL</th><th>ID/Barcode</th><th>Item Name</th><th>${esc(cfg.l1)}</th><th style="text-align:right;">GST</th><th style="text-align:right;">Pur Rate</th><th style="text-align:right;">Sale Rate</th><th style="text-align:right;">Stock</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="summary-box" style="margin-top:12px;">
+          <div class="summary-row"><span>Total Items / Total Stock Units:</span><strong>${productsList.length} items / ${totQty.toFixed(2)} units</strong></div>
+          <div class="summary-row"><span>Total Stock Value (Purchase Rate):</span><strong>₹${totPurVal.toFixed(2)}</strong></div>
+          <div class="summary-row summary-total"><span>Total Stock Value (Sale Rate):</span><span>₹${totSaleVal.toFixed(2)}</span></div>
+        </div>
+      </div>`;
+    document.body.className = "print-a4";
+    window.print();
+    setTimeout(() => { document.body.className = ""; }, 500);
+  }
+
   async function loadKhata() {
     const tbody = document.getElementById("khataBody");
     tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;'>Loading...</td></tr>";
     const data = await apiCall({ action: "getKhata", sheetId: session.sheetId });
     if (data.status === "success") {
+      khataRawData = data.khata || [];
       const map = {};
-      data.khata.forEach(k => {
+      khataRawData.forEach(k => {
         const key = (k.name || "Unknown").trim().toLowerCase();
-        if (!map[key]) map[key] = { name: k.name, type: k.type, udhaar: 0, advance: 0, net: 0 };
+        if (!map[key]) map[key] = { name: k.name, mobile: k.mobile || "", type: k.type, udhaar: 0, advance: 0, net: 0 };
+        if (!map[key].mobile && k.mobile) map[key].mobile = k.mobile;
         map[key].udhaar += Number(k.udhaar) || 0;
         map[key].advance += Number(k.advance) || 0;
         map[key].net += Number(k.net) || 0;
       });
-      const parties = Object.values(map);
-      tbody.innerHTML = parties.length ? "" : "<tr><td colspan='6' style='text-align:center;'>Koi entry nahi hai</td></tr>";
-      parties.forEach(p => {
-        const net = Number(p.net.toFixed(2));
-        const safeName = p.name.replace(/'/g, "\\'");
-        let actionBtn = `<span style="color:#16a34a; font-weight:600;">Settled ✔</span> <button class="btn btn-danger btn-sm" onclick="deleteSettledParty('${safeName}')">🗑️ Delete</button>`;
-        if (net > 0) actionBtn = `<button class="btn btn-success btn-sm" onclick="prefillKhataPay('${safeName}', ${net}, 'Receive')">💵 Receive</button>`;
-        else if (net < 0) actionBtn = `<button class="btn btn-warn btn-sm" onclick="prefillKhataPay('${safeName}', ${Math.abs(net)}, 'Pay')">💸 Pay</button>`;
-
-        tbody.innerHTML += `<tr>
-          <td><strong>${p.name}</strong></td><td>${p.type}</td>
-          <td style="color:#dc2626;">₹${p.udhaar.toFixed(2)}</td>
-          <td style="color:#16a34a;">₹${p.advance.toFixed(2)}</td>
-          <td><strong>₹${net.toFixed(2)}</strong></td><td>${actionBtn}</td>
-        </tr>`;
-      });
+      khataSummary = Object.values(map);
+      renderKhata();
     }
   }
 
@@ -1458,22 +1679,101 @@
     alert(data.message); loadKhata();
   }
 
+  let cashbookData = [];
+  function parseInDate(s) {
+    s = String(s || "").trim();
+    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  function getFilteredCashbook() {
+    const fromVal = (document.getElementById("cbFrom") || {}).value || "";
+    const toVal = (document.getElementById("cbTo") || {}).value || "";
+    const fromD = fromVal ? new Date(fromVal + "T00:00:00") : null;
+    const toD = toVal ? new Date(toVal + "T23:59:59") : null;
+    return cashbookData.filter(c => {
+      if (!fromD && !toD) return true;
+      const d = parseInDate(c.date);
+      if (!d) return false;
+      if (fromD && d < fromD) return false;
+      if (toD && d > toD) return false;
+      return true;
+    });
+  }
+  function clearCashbookFilter() {
+    document.getElementById("cbFrom").value = "";
+    document.getElementById("cbTo").value = "";
+    renderCashbook();
+  }
+  function renderCashbook() {
+    const tbody = document.getElementById("cashbookBody");
+    const list = getFilteredCashbook();
+    let cashBal = 0, bankBal = 0;
+    tbody.innerHTML = list.length ? "" : "<tr><td colspan='5' style='text-align:center;'>Is date range me koi entry nahi hai</td></tr>";
+    list.forEach(c => {
+      cashBal += (c.cashIn - c.cashOut); bankBal += (c.bankIn - c.bankOut);
+      tbody.innerHTML += `<tr><td>${esc(c.date)}</td><td>${esc(c.type)}</td><td>${esc(c.particulars)}</td>
+        <td>${c.cashIn > 0 ? '<span style="color:#16a34a;">+₹'+c.cashIn.toFixed(2)+'</span>' : (c.cashOut > 0 ? '<span style="color:#dc2626;">-₹'+c.cashOut.toFixed(2)+'</span>' : '-')}</td>
+        <td>${c.bankIn > 0 ? '<span style="color:#16a34a;">+₹'+c.bankIn.toFixed(2)+'</span>' : (c.bankOut > 0 ? '<span style="color:#dc2626;">-₹'+c.bankOut.toFixed(2)+'</span>' : '-')}</td></tr>`;
+    });
+    document.getElementById("statCash").innerText = "₹" + cashBal.toFixed(2);
+    document.getElementById("statBank").innerText = "₹" + bankBal.toFixed(2);
+    document.getElementById("statGrandCash").innerText = "₹" + (cashBal + bankBal).toFixed(2);
+  }
+  function printCashbook() {
+    const list = getFilteredCashbook();
+    if (!list.length) return alert("Print karne ke liye is date range me koi entry nahi hai!");
+    const fromVal = document.getElementById("cbFrom").value;
+    const toVal = document.getElementById("cbTo").value;
+    const rangeTxt = (fromVal || toVal)
+      ? (fromVal ? fromVal.split("-").reverse().join("/") : "Start") + " to " + (toVal ? toVal.split("-").reverse().join("/") : "Today")
+      : "All Dates";
+    let cIn = 0, cOut = 0, bIn = 0, bOut = 0;
+    const rowsHtml = list.map(c => {
+      cIn += c.cashIn; cOut += c.cashOut; bIn += c.bankIn; bOut += c.bankOut;
+      const cashCol = c.cashIn > 0 ? `<span style="color:#16a34a;">+₹${c.cashIn.toFixed(2)}</span>` : (c.cashOut > 0 ? `<span style="color:#dc2626;">-₹${c.cashOut.toFixed(2)}</span>` : "-");
+      const bankCol = c.bankIn > 0 ? `<span style="color:#16a34a;">+₹${c.bankIn.toFixed(2)}</span>` : (c.bankOut > 0 ? `<span style="color:#dc2626;">-₹${c.bankOut.toFixed(2)}</span>` : "-");
+      return `<tr><td>${esc(c.date)}</td><td>${esc(c.type)}</td><td>${esc(c.particulars)}</td><td style="text-align:right;">${cashCol}</td><td style="text-align:right;">${bankCol}</td></tr>`;
+    }).join("");
+    const cashNet = cIn - cOut, bankNet = bIn - bOut;
+    const logoHtml = session.logo ? `<img class="inv-logo" src="${session.logo}" alt="Logo">` : "";
+    document.getElementById("printArea").innerHTML = `
+      <div class="inv-box">
+        <div class="inv-header">
+          <div>
+            <h2 style="margin:0; color:#1a73e8;">${esc(session.shopName)}</h2>
+            <div style="font-size:12px; color:#475569;">${esc(session.address || "")} | Mob: ${esc(session.mobile || "")}</div>
+            ${session.gstEnabled === "Yes" ? `<div style="font-size:12px; color:#475569;">GSTIN: ${esc(session.gstin || "N/A")}</div>` : ""}
+          </div>
+          ${logoHtml}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:15px;">Cashbook Statement</strong>
+          <span style="font-size:12.5px; color:#334155;">Period: <strong>${esc(rangeTxt)}</strong></span>
+        </div>
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Particulars</th><th style="text-align:right;">Cash In/Out</th><th style="text-align:right;">Bank/UPI In/Out</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="summary-box" style="margin-top:12px;">
+          <div class="summary-row"><span>Cash Net (In ₹${cIn.toFixed(2)} - Out ₹${cOut.toFixed(2)}):</span><strong>₹${cashNet.toFixed(2)}</strong></div>
+          <div class="summary-row"><span>Bank/UPI Net (In ₹${bIn.toFixed(2)} - Out ₹${bOut.toFixed(2)}):</span><strong>₹${bankNet.toFixed(2)}</strong></div>
+          <div class="summary-row summary-total"><span>Total Balance:</span><span>₹${(cashNet + bankNet).toFixed(2)}</span></div>
+        </div>
+      </div>`;
+    document.body.className = "print-a4";
+    window.print();
+    setTimeout(() => { document.body.className = ""; }, 500);
+  }
+
   async function loadCashbook() {
     const tbody = document.getElementById("cashbookBody");
     tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Loading...</td></tr>";
     const data = await apiCall({ action: "getCashbook", sheetId: session.sheetId });
     if (data.status === "success") {
-      let cashBal = 0, bankBal = 0;
-      tbody.innerHTML = data.cashbook.length ? "" : "<tr><td colspan='5' style='text-align:center;'>Koi entry nahi hai</td></tr>";
-      data.cashbook.forEach(c => {
-        cashBal += (c.cashIn - c.cashOut); bankBal += (c.bankIn - c.bankOut);
-        tbody.innerHTML += `<tr><td>${c.date}</td><td>${c.type}</td><td>${c.particulars}</td>
-          <td>${c.cashIn > 0 ? '<span style="color:#16a34a;">+₹'+c.cashIn.toFixed(2)+'</span>' : (c.cashOut > 0 ? '<span style="color:#dc2626;">-₹'+c.cashOut.toFixed(2)+'</span>' : '-')}</td>
-          <td>${c.bankIn > 0 ? '<span style="color:#16a34a;">+₹'+c.bankIn.toFixed(2)+'</span>' : (c.bankOut > 0 ? '<span style="color:#dc2626;">-₹'+c.bankOut.toFixed(2)+'</span>' : '-')}</td></tr>`;
-      });
-      document.getElementById("statCash").innerText = "₹" + cashBal.toFixed(2);
-      document.getElementById("statBank").innerText = "₹" + bankBal.toFixed(2);
-      document.getElementById("statGrandCash").innerText = "₹" + (cashBal + bankBal).toFixed(2);
+      cashbookData = data.cashbook || [];
+      renderCashbook();
     }
   }
 
@@ -1718,6 +2018,7 @@
     { id: "dashTab", icon: "\u{1F4CA}", label: "Owner Dashboard" },
     { id: "g_sales", icon: "\u{1F9FE}", label: "Sales", children: [
       { id: "billingTab", icon: "\u{1F9FE}", label: "New Bill (POS)" },
+      { id: "customersTab", icon: "\u{1F465}", label: "Customers" },
       { id: "historyTab", icon: "\u{1F4DC}", label: "Bill History & WA" },
       { id: "returnTab", icon: "\u{1F504}", label: "Sales Return" } ] },
     { id: "g_stock", icon: "\u{1F4E6}", label: "Purchase & Stock", children: [
@@ -1988,6 +2289,161 @@
     } else {
       alert("App install karne ke liye Chrome/Edge ke address bar ke right side par 'Install' icon par click karein, ya Menu -> Save and share -> Install page as app chunein.");
     }
+  }
+
+  // ==================== PERMANENT CUSTOMER MANAGEMENT & AUTO-FILL ====================
+  let customersList = [];
+  function custStorageKey() { return "erpCustomers_" + (session ? session.sheetId : ""); }
+
+  function syncCustomerDatalists() {
+    const nList = document.getElementById("custNameList");
+    const mList = document.getElementById("custMobileList");
+    if (!nList || !mList) return;
+    nList.innerHTML = customersList.map(c => "<option value=\"" + esc(c.name) + "\">" + esc(c.mobile) + "</option>").join("");
+    mList.innerHTML = customersList.map(c => "<option value=\"" + esc(c.mobile) + "\">" + esc(c.name) + "</option>").join("");
+  }
+
+  function autoFillCustByMobile() {
+    const mob = (document.getElementById("custMobile").value || "").trim();
+    if (!mob) return;
+    const match = customersList.find(c => String(c.mobile).trim() === mob);
+    if (match) document.getElementById("custName").value = match.name;
+  }
+
+  function autoFillCustByName() {
+    const nm = (document.getElementById("custName").value || "").trim().toLowerCase();
+    if (!nm) return;
+    const match = customersList.find(c => String(c.name).trim().toLowerCase() === nm);
+    if (match && match.mobile) document.getElementById("custMobile").value = match.mobile;
+  }
+
+  async function loadCustomers(forceAlert) {
+    if (!session) return;
+    try {
+      const cached = JSON.parse(localStorage.getItem(custStorageKey()) || "[]");
+      if (Array.isArray(cached) && cached.length && !customersList.length) {
+        customersList = cached; syncCustomerDatalists(); renderCustomers();
+      }
+    } catch (e) {}
+    try {
+      const d = await apiCall({ action: "getCustomers", sheetId: session.sheetId });
+      if (d && d.status === "success" && Array.isArray(d.customers)) {
+        customersList = d.customers;
+        localStorage.setItem(custStorageKey(), JSON.stringify(customersList));
+        syncCustomerDatalists();
+        renderCustomers();
+        return;
+      }
+    } catch (e) {}
+    // Fallback: merge unique customers from existing Parties_Khata
+    try {
+      const k = await apiCall({ action: "getKhata", sheetId: session.sheetId });
+      if (k && k.status === "success" && Array.isArray(k.khata)) {
+        const map = {};
+        customersList.forEach(c => { if (c.mobile) map[c.mobile] = c; });
+        k.khata.forEach(p => {
+          const mob = String(p.mobile || "").trim();
+          const nm = String(p.name || "").trim();
+          if (nm && mob && !map[mob]) map[mob] = { id: p.id || ("K-" + mob), name: nm, mobile: mob, address: "", gstin: "" };
+        });
+        customersList = Object.values(map);
+        localStorage.setItem(custStorageKey(), JSON.stringify(customersList));
+        syncCustomerDatalists();
+        renderCustomers();
+      }
+    } catch (e) { if (forceAlert) alert("Customers load error: " + e.message); }
+  }
+
+  function renderCustomers() {
+    const body = document.getElementById("cmBody");
+    const cnt = document.getElementById("cmCount");
+    if (!body) return;
+    const q = ((document.getElementById("cmSearch") || {}).value || "").trim().toLowerCase();
+    const list = q ? customersList.filter(c => (c.name + " " + c.mobile + " " + (c.address || "")).toLowerCase().includes(q)) : customersList;
+    if (cnt) cnt.innerText = list.length;
+    if (!list.length) {
+      body.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#94a3b8;'>Koi permanent customer nahi mila</td></tr>";
+      return;
+    }
+    body.innerHTML = list.map(c => {
+      const id = esc(c.id);
+      return "<tr><td><strong>" + esc(c.name) + "</strong></td><td>" + esc(c.mobile) + "</td><td>" + esc(c.address || "-") + "</td><td>" + esc(c.gstin || "-") + "</td><td>" +
+        "<button class='btn btn-sm' onclick=\"billForCustomer('" + id + "')\">Bill Now</button>" +
+        "<button class='btn btn-warn btn-sm' onclick=\"editCustomer('" + id + "')\">Edit</button>" +
+        "<button class='btn btn-danger btn-sm' onclick=\"deleteCustomer('" + id + "')\">Del</button>" +
+        "</td></tr>";
+    }).join("");
+  }
+
+  function clearCustomerForm() {
+    document.getElementById("cmEditId").value = "";
+    document.getElementById("cmName").value = "";
+    document.getElementById("cmMobile").value = "";
+    document.getElementById("cmAddress").value = "";
+    document.getElementById("cmGstin").value = "";
+    document.getElementById("cmSaveBtn").innerText = "✔ Save Customer";
+  }
+
+  async function saveCustomerForm() {
+    const id = document.getElementById("cmEditId").value.trim();
+    const name = document.getElementById("cmName").value.trim();
+    const mobile = document.getElementById("cmMobile").value.trim();
+    const address = document.getElementById("cmAddress").value.trim();
+    const gstin = document.getElementById("cmGstin").value.trim();
+    if (!name || !mobile) return alert("Customer Name aur Mobile Number zaroori hai!");
+    const btn = document.getElementById("cmSaveBtn");
+    btn.disabled = true; btn.innerText = "Saving...";
+    try {
+      const res = await apiCall({ action: "saveCustomer", sheetId: session.sheetId, id, name, mobile, address, gstin });
+      if (res && res.status === "success") {
+        const finalId = res.id || id || ("CUS-" + Date.now());
+        const idx = customersList.findIndex(c => String(c.id) === String(finalId) || String(c.mobile) === mobile);
+        const rec = { id: finalId, name, mobile, address, gstin };
+        if (idx >= 0) customersList[idx] = rec; else customersList.unshift(rec);
+        localStorage.setItem(custStorageKey(), JSON.stringify(customersList));
+        syncCustomerDatalists(); renderCustomers(); clearCustomerForm();
+        alert(res.message || "Customer save ho gaya!");
+      } else {
+        // Offline / old backend fallback: still save locally so auto-fill works right now
+        const localId = id || ("CUS-" + Date.now());
+        const idx = customersList.findIndex(c => String(c.id) === String(localId) || String(c.mobile) === mobile);
+        const rec = { id: localId, name, mobile, address, gstin };
+        if (idx >= 0) customersList[idx] = rec; else customersList.unshift(rec);
+        localStorage.setItem(custStorageKey(), JSON.stringify(customersList));
+        syncCustomerDatalists(); renderCustomers(); clearCustomerForm();
+        alert("Customer local device par save ho gaya! (Cloud sync ke liye Apps Script update deploy karein)");
+      }
+    } catch (e) { alert("Error: " + e.message); }
+    btn.disabled = false; btn.innerText = "✔ Save Customer";
+  }
+
+  function editCustomer(id) {
+    const c = customersList.find(x => String(x.id) === String(id));
+    if (!c) return;
+    document.getElementById("cmEditId").value = c.id;
+    document.getElementById("cmName").value = c.name;
+    document.getElementById("cmMobile").value = c.mobile;
+    document.getElementById("cmAddress").value = c.address || "";
+    document.getElementById("cmGstin").value = c.gstin || "";
+    document.getElementById("cmSaveBtn").innerText = "✔ Update Customer";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function deleteCustomer(id) {
+    const c = customersList.find(x => String(x.id) === String(id));
+    if (!c || !confirm("Customer '" + c.name + "' (" + c.mobile + ") delete karein?")) return;
+    try { await apiCall({ action: "deleteCustomer", sheetId: session.sheetId, id }); } catch (e) {}
+    customersList = customersList.filter(x => String(x.id) !== String(id));
+    localStorage.setItem(custStorageKey(), JSON.stringify(customersList));
+    syncCustomerDatalists(); renderCustomers();
+  }
+
+  function billForCustomer(id) {
+    const c = customersList.find(x => String(x.id) === String(id));
+    if (!c) return;
+    document.getElementById("custName").value = c.name;
+    document.getElementById("custMobile").value = c.mobile;
+    gotoTab("billingTab");
   }
 
   function logout() { localStorage.removeItem("erpSession"); location.reload(); }
