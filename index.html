@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Multi-Shop Billing ERP</title>
+  <meta name="theme-color" content="#1a73e8">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -13,9 +17,12 @@
     .hidden { display: none !important; }
 
     /* Auth Screen */
-    .auth-wrap { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
-    .auth-card { background: var(--white); padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); width: 100%; max-width: 440px; }
-    .auth-card h2 { margin: 0 0 15px; color: var(--primary); text-align: center; }
+    .auth-wrap { display: flex; justify-content: flex-end; align-items: center; min-height: 100vh; padding: 24px 4vw 68px 24px; background: #0f172a url('login-bg.jpg') center center / cover no-repeat; }
+    .auth-card { background: rgba(255, 255, 255, 0.97); padding: 26px 28px; border-radius: 16px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25); width: 100%; max-width: 380px; border: 1px solid rgba(255,255,255,0.8); }
+    .auth-card h2 { margin: 0 0 14px; color: var(--primary); text-align: center; }
+    @media (max-width: 768px) {
+      .auth-wrap, #adminScreen:not(.adm-logged-in) { justify-content: center; padding: 20px; }
+    }
     .form-group { margin-bottom: 12px; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #475569; }
     input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
@@ -101,7 +108,9 @@
     .nav-sub { display: none; margin: 0 0 6px 10px; padding-left: 8px; border-left: 2px solid #334155; }
     .nav-sub.open { display: block; }
     .nav-sub .nav-item { font-size: 13px; padding: 7px 12px; }
-    #adminScreen { position: fixed; inset: 0; background: var(--bg); z-index: 999; overflow: auto; padding: 20px; }
+    #adminScreen { position: fixed; inset: 0; background: #0f172a url('admin-login-bg.jpg') center center / cover no-repeat; z-index: 999; overflow: auto; display: flex; justify-content: flex-end; align-items: center; padding: 24px 4vw 68px 24px; }
+    #adminScreen.adm-logged-in { background: var(--bg); display: block; padding: 20px; }
+    #adminScreen:not(.adm-logged-in) .adm-wrap { width: 100%; max-width: 380px; margin: 0; }
     .adm-wrap { max-width: 900px; margin: 0 auto; }
     .adm-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
     .adm-row.child { padding-left: 38px; background: #fafcff; }
@@ -123,6 +132,7 @@
     <div class="switch-link" style="color:#dc2626;" onclick="toggleAuth('forgot')">Password bhool gaye? Reset Karein</div>
     <div class="switch-link" onclick="toggleAuth('register')">Naya Shop hai? Free Register Karein</div>
     <div class="switch-link" style="color:#64748b; font-weight:500; font-size:12px;" onclick="openAdmin()">Super Admin (Menu Control)</div>
+    <button type="button" class="btn hidden" id="installAppBtnLogin" style="background:#0f766e; margin-top:12px;" onclick="installDesktopApp()">&#11015; Install App on PC</button>
   </div>
 
   <div id="forgotBox" class="auth-card hidden">
@@ -169,8 +179,8 @@
 <!-- ==================== SUPER ADMIN: SHOP MENU CONTROL ==================== -->
 <div id="adminScreen" class="hidden">
   <div class="adm-wrap">
-    <div id="admLogin" class="auth-card" style="margin:60px auto;">
-      <h2>Super Admin Login</h2>
+    <div id="admLogin" class="auth-card" style="margin:0;">
+      <h2>Developer Admin Login</h2>
       <div class="form-group"><label>Admin Password</label><input type="password" id="admPass" placeholder="Admin password"></div>
       <button class="btn" id="admLoginBtn" onclick="adminLogin()">Login</button>
       <div class="switch-link" onclick="closeAdmin()">Wapas jayein</div>
@@ -193,6 +203,7 @@
           <span>
             <button class="btn btn-warn btn-sm" onclick="adminReset()">Reset Default</button>
             <button class="btn btn-success btn-sm" onclick="adminSave()">Save Menu</button>
+            <button class="btn btn-danger btn-sm" onclick="adminDeleteShop(admMobile)">Delete Shop</button>
           </span>
         </div>
         <p style="font-size:12px; color:#64748b;">Tick = menu dikhega. Naam badal sakte hain. &#9650;&#9660; se order badlein. Group band karne par uske saare sub-menu band ho jate hain.</p>
@@ -211,6 +222,7 @@
     </div>
     <div id="dynNav"></div>
     <div style="margin-top:auto;">
+      <button type="button" class="btn hidden" id="installAppBtnSide" style="background:#0f766e; margin-bottom:6px;" onclick="installDesktopApp()">&#11015; Install App</button>
       <button class="btn btn-danger" onclick="logout()">Logout</button>
     </div>
   </div>
@@ -1844,7 +1856,12 @@
 
   // ---------- Super Admin panel ----------
   let admPass = "", admCfg = null, admMobile = "";
-  function openAdmin() { document.getElementById("adminScreen").classList.remove("hidden"); }
+  function openAdmin() {
+    const scr = document.getElementById("adminScreen");
+    scr.classList.remove("hidden");
+    const loggedIn = !document.getElementById("admPanel").classList.contains("hidden");
+    scr.classList.toggle("adm-logged-in", loggedIn);
+  }
   function closeAdmin() { document.getElementById("adminScreen").classList.add("hidden"); }
 
   async function adminLogin() {
@@ -1857,6 +1874,7 @@
         admPass = p;
         document.getElementById("admLogin").classList.add("hidden");
         document.getElementById("admPanel").classList.remove("hidden");
+        document.getElementById("adminScreen").classList.add("adm-logged-in");
         adminListShops();
       } else alert(d.message || "Login failed");
     } catch (e) { alert("Error: " + e.message); }
@@ -1867,9 +1885,44 @@
     try {
       const d = await apiCall({ action: "listMenuConfigs", adminPassword: admPass });
       const box = document.getElementById("admShops");
-      if (d.status === "success" && d.mobiles && d.mobiles.length)
-        box.innerHTML = "Registered shops (click to edit menu): " + d.mobiles.map(m => "<a href='#' onclick=\"document.getElementById('admMobile').value='" + esc(m) + "'; adminLoadShop(); return false;\">" + esc(m) + "</a>").join(", ");
+      if (d.status !== "success") return;
+      const shops = d.shops || (d.mobiles || []).map(m => ({ shopName: "", mobile: m, category: "" }));
+      if (!shops.length) { box.innerHTML = "Koi registered shop nahi mili."; return; }
+      let h = "<table style='margin-top:10px; font-size:12.5px;'><thead><tr><th>Shop Name</th><th>Mobile</th><th>Category</th><th style='width:170px;'>Action</th></tr></thead><tbody>";
+      shops.forEach(s => {
+        const m = esc(s.mobile);
+        const nm = esc(s.shopName || "-");
+        const cat = esc(s.category || "-");
+        h += "<tr><td><strong>" + nm + "</strong></td><td>" + m + "</td><td>" + cat + "</td><td>" +
+          "<button class='btn btn-sm' onclick=\"document.getElementById('admMobile').value='" + m + "'; adminLoadShop();\">Edit Menu</button>" +
+          "<button class='btn btn-danger btn-sm' onclick=\"adminDeleteShop('" + m + "')\">Delete</button>" +
+          "</td></tr>";
+      });
+      h += "</tbody></table>";
+      box.innerHTML = h;
     } catch (e) {}
+  }
+
+  async function adminDeleteShop(mobile) {
+    mobile = String(mobile || "").trim();
+    if (!mobile) return alert("Pehle shop select karein.");
+    const typed = prompt("DELETE CONFIRMATION:\nShop delete karne ke liye uska mobile number exact type karein:\n" + mobile);
+    if (typed === null) return;
+    if (typed.trim() !== mobile) return alert("Mobile number match nahi hua. Delete cancel kiya gaya.");
+    const trashSheet = confirm("Kya is shop ki Google Sheet database ko bhi Drive Trash mein bhejna hai?\n(Drive Trash se 30 din tak recover ho sakti hai)\n\nOK = Haan, Trash mein bhejein\nCancel = Sirf Shops list / login se hatayein");
+    try {
+      const d = await apiCall({ action: "deleteShop", adminPassword: admPass, mobile, trashSheet });
+      alert(d.message || (d.status === "success" ? "Shop deleted!" : "Delete failed"));
+      if (d.status === "success") {
+        localStorage.removeItem("erpMenuCfg_" + mobile);
+        if (admMobile === mobile) {
+          admMobile = ""; admCfg = null;
+          document.getElementById("admMobile").value = "";
+          document.getElementById("admEditor").classList.add("hidden");
+        }
+        adminListShops();
+      }
+    } catch (e) { alert("Error: " + e.message); }
   }
 
   async function adminLoadShop() {
@@ -1930,6 +1983,40 @@
     const d = await apiCall({ action: "saveMenuConfig", adminPassword: admPass, mobile: admMobile, config: cfg });
     alert(d.message || (d.status === "success" ? "Menu saved!" : "Save failed"));
     if (d.status === "success") adminListShops();
+  }
+
+  // ==================== PWA / DESKTOP APP INSTALL ====================
+  let deferredInstallPrompt = null;
+  function updateInstallButtons(show) {
+    ["installAppBtnLogin", "installAppBtnSide"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("hidden", !show);
+    });
+  }
+  const isStandaloneApp = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (!isStandaloneApp) updateInstallButtons(true);
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    updateInstallButtons(false);
+  });
+  async function installDesktopApp() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (e) {}
+      deferredInstallPrompt = null;
+      updateInstallButtons(false);
+    } else {
+      alert("App install karne ke liye Chrome/Edge ke address bar ke right side par 'Install' icon par click karein, ya Menu -> Save and share -> Install page as app chunein.");
+    }
   }
 
   function logout() { localStorage.removeItem("erpSession"); location.reload(); }
